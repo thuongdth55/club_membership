@@ -1,0 +1,23 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Điền GAS_URL
+        env:
+          GAS_URL: ${{ secrets.GAS_URL }}
+        run: sed -i "s#GAS_URL_PLACEHOLDER#${GAS_URL}#" web/config.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - uses: actions/deploy-pages@v4
