@@ -16,7 +16,7 @@ jobs:
       - name: Điền GAS_URL
         env:
           GAS_URL: ${{ secrets.GAS_URL }}
-        run: sed -i "s#GAS_URL_PLACEHOLDER#${GAS_URL}#" web/config.js
+        run: sed -i "s#GAS_URL_PLACEHOLDER#${GAS_URL}#" config.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
