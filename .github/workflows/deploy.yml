@@ -19,5 +19,5 @@ jobs:
         run: sed -i "s#GAS_URL_PLACEHOLDER#${GAS_URL}#" config.js
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: .
       - uses: actions/deploy-pages@v4
