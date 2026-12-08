@@ -1,4 +1,5 @@
 window.CONFIG = {
+  GAS_URL: 'GAS_URL_PLACEHOLDER',
   TEMPLATES: [
     { id: 1, bg: '#0f5a4d', fg: '#ffffff' },
     { id: 2, bg: 'linear-gradient(135deg,#f0b429,#e4572e)', fg: '#1c1208' },
