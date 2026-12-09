@@ -7,7 +7,7 @@ const clean = s => String(s || '').trim().toLowerCase();
 const money = p => new Intl.NumberFormat('vi-VN').format(Math.round(p * 1000)) + 'đ'; // 10 điểm -> 10.000đ
 
 // ---------- Validate (chỉ ở frontend; kiểm tra trùng do API trả về khi bấm nút) ----------
-const vPhone = v => /^0[35789]\d{8}$/.test(v) ? '' : 'SĐT phải đủ 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09';
+const vPhone = v => /^0\d{9}$/.test(v) ? '' : 'SĐT phải đủ 10 số';
 const vUser = v => /^[a-z0-9_]{3,30}$/.test(v) && /[a-z]/.test(v) ? '' : 'Tên đăng nhập viết liền không dấu, tối thiểu 3 ký tự, có ít nhất 1 chữ cái, vd alex_2k hoặc luna.102';
 const vLogin = v => !v ? 'Vui lòng nhập SĐT hoặc tên đăng nhập' : /^\d+$/.test(v) ? vPhone(v) : vUser(v);
 const vPw = p => /^\d{3,10}$/.test(p) ? '' : 'Mật khẩu gồm 3-10 chữ số';
@@ -46,8 +46,8 @@ function check(id, fn) {
 function authView(reg) {
   app.innerHTML = `<h1>Thẻ thành viên</h1>
   <form id="f" novalidate>
-    ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd minh_2k8' : '', 'autocomplete="username" autocapitalize="none"')}
-    ${pwField('pw', 'Mật khẩu', reg ? 'new-password' : 'current-password', reg ? '3-10 chữ số' : '')}
+    ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd alex_2k' : '', 'autocomplete="username" autocapitalize="none"')}
+    ${pwField('pw', 'Mật khẩu (gồm 3 - 10 chữ số)', reg ? 'new-password' : 'current-password', reg ? '3-10 chữ số' : '')}
     ${reg ? field('name', 'Tên của bạn', 'Dùng để hiển thị trên thẻ thành viên', 'autocomplete="name"') +
       `<div class="radios"><label><input type="radio" name="pf" value="Mr." checked>Mr.</label><label><input type="radio" name="pf" value="Ms.">Ms.</label></div>` : ''}
     <p class="msg" id="msg" role="alert"></p>
