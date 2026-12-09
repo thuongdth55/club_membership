@@ -8,7 +8,7 @@ const money = p => new Intl.NumberFormat('vi-VN').format(Math.round(p * 1000)) +
 
 // ---------- Validate (chỉ ở frontend; kiểm tra trùng do API trả về khi bấm nút) ----------
 const vPhone = v => /^0[35789]\d{8}$/.test(v) ? '' : 'SĐT phải đủ 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09';
-const vUser = v => /^[a-z0-9_]{3,30}$/.test(v) && /[a-z]/.test(v) ? '' : 'Tên đăng nhập viết liền không dấu (a-z, 0-9, _), 3-30 ký tự, có ít nhất 1 chữ cái';
+const vUser = v => /^[a-z0-9_]{3,30}$/.test(v) && /[a-z]/.test(v) ? '' : 'Tên đăng nhập viết liền không dấu, tối thiểu 3 ký tự, có ít nhất 1 chữ cái, vd alex_2k hoặc luna.102';
 const vLogin = v => !v ? 'Vui lòng nhập SĐT hoặc tên đăng nhập' : /^\d+$/.test(v) ? vPhone(v) : vUser(v);
 const vPw = p => /^\d{3,10}$/.test(p) ? '' : 'Mật khẩu gồm 3-10 chữ số';
 
@@ -49,7 +49,7 @@ function authView(reg) {
     ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd minh_2k8' : '', 'autocomplete="username" autocapitalize="none"')}
     ${pwField('pw', 'Mật khẩu', reg ? 'new-password' : 'current-password', reg ? '3-10 chữ số' : '')}
     ${reg ? field('name', 'Tên của bạn', 'Dùng để hiển thị trên thẻ thành viên', 'autocomplete="name"') +
-      `<div class="radios"><span>Danh xưng</span><label><input type="radio" name="pf" value="Mr." checked>Mr.</label><label><input type="radio" name="pf" value="Ms.">Ms.</label></div>` : ''}
+      `<div class="radios"><label><input type="radio" name="pf" value="Mr." checked>Mr.</label><label><input type="radio" name="pf" value="Ms.">Ms.</label></div>` : ''}
     <p class="msg" id="msg" role="alert"></p>
     <button class="btn" id="go">${reg ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
   </form>
@@ -113,7 +113,7 @@ function editor() {
   const u = S.user, draft = { namePrefix: u.namePrefix, card_template_id: u.card_template_id, card_font: u.card_font, card_font_size: u.card_font_size, avatar_url: u.avatar_url };
   let newAvatar = null;
   const view = () => ({ ...u, ...draft });
-  app.innerHTML = `<h1>Thẻ thành viên của bạn</h1>
+  app.innerHTML = `<h1>Thẻ của bạn</h1>
   <div id="preview">${cardHtml(view())}</div>
   <button type="button" class="btn ghost" id="hist">Lịch sử tích điểm & đổi điểm</button>
   <div class="box"><h2>Danh xưng</h2><div class="radios">
@@ -129,8 +129,8 @@ function editor() {
   <div class="box"><h2>Cỡ chữ</h2><div class="opts sizes">${SIZES.map(s =>
     `<button type="button" class="sbtn" data-s="${s.v}" style="font-size:${s.v}px" aria-pressed="${s.v === draft.card_font_size}">${s.l}</button>`).join('')}</div></div>
   <details><summary>Tài khoản & bảo mật</summary>
-    ${field('un', 'Tên đăng nhập', 'Viết liền không dấu, có ít nhất 1 chữ cái, vd minh_2k8', `value="${esc(u.username)}" autocapitalize="none" placeholder="chưa có"`)}
-    ${field('ph', 'Số điện thoại', '10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09', `value="${esc(u.phone)}" inputmode="numeric" maxlength="10" placeholder="chưa có"`)}
+    ${field('un', 'Tên đăng nhập', '', `value="${esc(u.username)}" autocapitalize="none" placeholder="chưa có"`)}
+    ${field('ph', 'Số điện thoại', '', `value="${esc(u.phone)}" inputmode="numeric" maxlength="10" placeholder="chưa có"`)}
     ${pwField('np', 'Mật khẩu mới (bỏ trống nếu không đổi)', 'new-password', '3-10 chữ số')}
     <div id="cpWrap" hidden>${pwField('cp', 'Mật khẩu hiện tại', 'current-password', 'Nhập để xác nhận thay đổi')}</div>
   </details>
