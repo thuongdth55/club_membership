@@ -8,7 +8,7 @@ initTheme(); // nút chọn giao diện Sáng/Tối
 
 // Mất mạng khi mở app (hay gặp với PWA): giữ nguyên phiên đăng nhập, cho thử lại thay vì đăng xuất
 function offlineView() {
-  app.innerHTML = `<h1>Thẻ thành viên</h1>
+  app.innerHTML = `<h1>CLB Bi-a Thế Mạnh</h1>
   <p class="sub">Không kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại nhé.</p>
   <button type="button" class="btn" id="retry">Thử lại</button>`;
   $('#retry').onclick = () => location.reload();

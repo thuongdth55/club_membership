@@ -1,4 +1,4 @@
-// Hai màn hình chính: đăng nhập/tạo tài khoản và chỉnh sửa thẻ
+// Hai màn hình chính: đăng nhập/tạo tài khoản và chỉnh sửA thẻ
 import { $, app, esc, clean, vPhone, vUser, vLogin, vPw } from './utils.js';
 import { FONTS, SIZES, TPLS } from './constants.js';
 import { S, api, setSession, clearSession, loadClub } from './api.js';
@@ -13,7 +13,7 @@ const normName = s => String(s || '').trim().replace(/\s+/g, ' '); // gọn kho�
 
 // ---------- Đăng nhập / Tạo tài khoản ----------
 export function authView(reg) {
-  app.innerHTML = `<h1>Thẻ thành viên</h1>
+  app.innerHTML = `<h1>CLB Bi-a Thế Mạnh</h1>
   <p class="sub">${reg ? 'Tạo thẻ của riêng bạn chỉ trong 30 giây' : 'Đăng nhập để xem điểm và thẻ của bạn'}</p>
   <form id="f" novalidate>
     ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd alex_2k' : '', 'autocomplete="username" autocapitalize="none"')}
@@ -48,9 +48,11 @@ export function editor() {
   let newAvatar = null;
   const view = () => ({ ...u, ...draft, displayName: normName(draft.displayName) || u.displayName }); // ô tên để trống thì thẻ vẫn hiện tên cũ
   app.innerHTML = `<h1>Thẻ của bạn</h1>
-  <div id="preview" class="stage"><div id="tilt" class="tilt">${cardHtml(view(), true)}</div></div>
-  <div class="save-hint" id="saveHint" role="status" hidden><span><b>Ưng ý với thiết kế này?</b> Bấm nút bên dưới để lưu lại nhé.</span>
-    <button type="button" class="btn sm" id="saveQuick">Lưu thay đổi</button><p class="msg" id="hintMsg" role="alert"></p></div>
+  <div class="pin">
+    <div id="preview" class="stage"><div id="tilt" class="tilt">${cardHtml(view(), true)}</div></div>
+    <div class="save-hint" id="saveHint" role="status" hidden><span><b>Ưng ý với thiết kế này?</b> Lưu lại nhé.</span>
+      <button type="button" class="btn sm" id="saveQuick">Lưu thay đổi</button><p class="msg" id="hintMsg" role="alert"></p></div>
+  </div>
   <div class="actions">
     <button type="button" class="btn" id="dl">⬇ Tải ảnh thẻ</button>
     <button type="button" class="btn ghost" id="hist">Lịch sử điểm</button>
@@ -59,7 +61,7 @@ export function editor() {
   <div class="box"><h2>Danh xưng</h2><div class="radios">
     <label><input type="radio" name="pf" value="Mr." ${u.namePrefix !== 'Ms.' ? 'checked' : ''}>Mr.</label>
     <label><input type="radio" name="pf" value="Ms." ${u.namePrefix === 'Ms.' ? 'checked' : ''}>Ms.</label></div></div>
-  <div class="box"><h2>Tên trên thẻ</h2>${field('dn', 'Tên hiển thị', 'Tên này sẽ in trên thẻ và trên ảnh thẻ tải về', `value="${esc(u.displayName)}" maxlength="40" autocomplete="name"`)}</div>
+  <div class="box"><h2>Tên trên thẻ</h2>${field('dn', '', '', `value="${esc(u.displayName)}" maxlength="40" autocomplete="name"`)}</div>
   <div class="box"><h2>Ảnh thẻ</h2><div class="row">
     <label class="btn ghost sm" style="margin:0">Chọn ảnh<input type="file" id="pick" accept="image/*" hidden></label>
     <label class="btn ghost sm" style="margin:0">Chụp selfie<input type="file" id="cam" accept="image/*" capture="user" hidden></label></div></div>
