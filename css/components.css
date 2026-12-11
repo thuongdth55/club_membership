@@ -55,9 +55,9 @@ button:focus-visible,summary:focus-visible,.radios label:has(input:focus-visible
 .tpl[aria-pressed=true]{border-color:var(--tpl-on);transform:scale(1.06);box-shadow:var(--tpl-glow)}
 .tpl[aria-pressed=true]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.2rem;text-shadow:0 1px 8px rgba(0,0,0,.7);animation:pop .3s both}
 .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}.opts.sizes{grid-template-columns:repeat(3,1fr)}
-.fbtn,.sbtn{padding:11px 8px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--ink);cursor:pointer;font-size:1rem;transition:transform .15s,background .2s,border-color .2s}
-.fbtn:hover,.sbtn:hover{transform:translateY(-2px)}
-.fbtn[aria-pressed=true],.sbtn[aria-pressed=true]{border-color:var(--focus-border);background:var(--sel-bg);color:var(--sel-ink);font-weight:700}
+.fbtn,.sbtn,.abtn{padding:11px 8px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--ink);cursor:pointer;font-size:1rem;transition:transform .15s,background .2s,border-color .2s}
+.fbtn:hover,.sbtn:hover,.abtn:hover{transform:translateY(-2px)}
+.fbtn[aria-pressed=true],.sbtn[aria-pressed=true],.abtn[aria-pressed=true]{border-color:var(--focus-border);background:var(--sel-bg);color:var(--sel-ink);font-weight:700}
 /* Mục thu gọn (Chỉnh sửa và thiết kế thẻ, Tài khoản & bảo mật): tam giác ở đầu, bấm để mở */
 details{margin-top:14px;padding:16px;border-radius:20px;background:var(--glass);border:1px solid var(--line)}
 summary{display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer;list-style:none;color:var(--gold-ink2)}

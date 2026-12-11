@@ -28,6 +28,18 @@
   background:rgba(255,255,255,.22);box-shadow:0 0 0 .25cqw var(--ac),0 .8cqw 2.2cqw -.6cqw rgba(0,0,0,.6)}
 .av img{width:100%;height:100%;object-fit:cover}
 .av .ini{font-family:var(--nf);font-size:calc(var(--s)*6.2cqw);line-height:1}
+/* Bố cục CÓ ảnh: ảnh to bên trái (cỡ --avs do người dùng chỉnh), tên và điểm xếp thành một cột bên phải ảnh */
+.has-av{--avl:calc(6.4cqw + var(--avs,30cqw) + 4cqw)}
+.has-av .av{top:calc(37cqw - var(--avs,30cqw)/2);width:var(--avs,30cqw);height:var(--avs,30cqw)}
+.has-av.sq .av{border-radius:3.2cqw}
+.has-av .who{left:var(--avl);top:17cqw;width:calc(100cqw - var(--avl) - 6.4cqw);height:22cqw}
+.has-av .who strong{font-size:calc(var(--s)*5.4cqw)}
+.has-av .pts{left:var(--avl);right:23cqw}
+.has-av .pts span{font-size:calc(var(--m)*5cqw*var(--k,1))}
+/* Bố cục KHÔNG có ảnh: bỏ khung ảnh, tên chạy hết bề ngang và to hơn, thêm vạch nhấn ngăn với phần điểm cho cân đối */
+.no-av .who{left:6.4cqw;top:17cqw;width:87.2cqw;height:23cqw}
+.no-av .who strong{font-size:calc(var(--s)*7.4cqw)}
+.rule{left:6.4cqw;top:42cqw;width:12cqw;height:.55cqw;border-radius:1cqw;background:var(--ac);opacity:.9}
 .who{left:27.4cqw;top:17cqw;width:66.2cqw;height:26cqw;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .who small{display:block;font-size:calc(var(--m)*2.7cqw);line-height:1.5;font-weight:600;letter-spacing:.35cqw;text-transform:uppercase;opacity:.88}
 .who strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;

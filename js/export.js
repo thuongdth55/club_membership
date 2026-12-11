@@ -105,16 +105,19 @@ async function renderCard(u) {
   c.restore();
 
   // ảnh đại diện
-  const av = card.querySelector('.av'), ar = rel(av), ax = ar.x + ar.w / 2, ay = ar.y + ar.h / 2, rad = ar.w / 2;
-  c.beginPath(); c.arc(ax, ay, rad, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
-  if (img) {
-    c.save(); c.beginPath(); c.arc(ax, ay, rad, 0, Math.PI * 2); c.clip();
-    const m = Math.min(img.width, img.height);
-    c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, ar.x, ar.y, ar.w, ar.h); c.restore();
-  } else {
-    const ini = av.querySelector('.ini'); if (ini) text(ini, initialOf(u), { center: true });
+  // (bố cục không có ảnh: không có khung ảnh, thay bằng vạch nhấn)
+  const av = card.querySelector('.av');
+  if (av) {
+    const ar = rel(av), sq = card.classList.contains('sq'), br = W * .032, lw = W * .0025;
+    const shape = (grow = 0) => { if (sq) rrPath(c, ar.x - grow, ar.y - grow, ar.w + grow * 2, ar.h + grow * 2, br + grow); else { c.beginPath(); c.arc(ar.x + ar.w / 2, ar.y + ar.h / 2, ar.w / 2 + grow, 0, Math.PI * 2); } };
+    shape(); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
+    c.save(); shape(); c.clip();
+    if (img) { const m = Math.min(img.width, img.height); c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, ar.x, ar.y, ar.w, ar.h); }
+    c.restore();
+    shape(lw / 2); c.strokeStyle = t.ac; c.lineWidth = lw; c.stroke();
   }
-  { const lw = W * .0025; c.beginPath(); c.arc(ax, ay, rad + lw / 2, 0, Math.PI * 2); c.strokeStyle = t.ac; c.lineWidth = lw; c.stroke(); }
+  const rl = card.querySelector('.rule');
+  if (rl) { const r = rel(rl); c.save(); c.globalAlpha = .9; c.fillStyle = t.ac; rrPath(c, r.x, r.y, r.w, r.h, r.h / 2); c.fill(); c.restore(); }
 
   // danh xưng, tên, điểm
   text(card.querySelector('.who small'), String(u.namePrefix || ''));

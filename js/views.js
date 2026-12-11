@@ -3,7 +3,7 @@ import { $, app, esc, clean, vPhone, vUser, vLogin, vPw } from './utils.js';
 import { FONTS, SIZES, TPLS } from './constants.js';
 import { S, api, setSession, clearSession, loadClub } from './api.js';
 import { run, field, pwField, check } from './ui.js';
-import { cardHtml, countUp } from './card.js';
+import { cardHtml, countUp, avatarPrefs, saveAvatarPrefs, AV_MIN, AV_MAX } from './card.js';
 import { downloadCard } from './export.js';
 import { cropAvatar } from './cropper.js';
 import { histRow } from './history.js';
@@ -47,7 +47,7 @@ export function authView(reg) {
 
 // ---------- Chỉnh sửa ----------
 export function editor() {
-  const u = S.user, draft = { namePrefix: u.namePrefix, displayName: u.displayName, card_template_id: u.card_template_id, card_font: u.card_font, card_font_size: u.card_font_size, avatar_url: u.avatar_url };
+  const u = S.user, draft = { namePrefix: u.namePrefix, displayName: u.displayName, card_template_id: u.card_template_id, card_font: u.card_font, card_font_size: u.card_font_size, avatar_url: u.avatar_url, ...avatarPrefs(u) };
   let newAvatar = null;
   const view = () => ({ ...u, ...draft, displayName: normName(draft.displayName) || u.displayName }); // ô tên để trống thì thẻ vẫn hiện tên cũ
   app.innerHTML = `<h1>Thẻ của bạn</h1>
@@ -67,7 +67,12 @@ export function editor() {
   <div class="box"><h2>Tên trên thẻ</h2>${field('dn', '', '', `value="${esc(u.displayName)}" maxlength="40" autocomplete="name"`)}</div>
   <div class="box"><h2>Ảnh thẻ</h2><div class="row">
     <label class="btn ghost sm" style="margin:0">Chọn ảnh<input type="file" id="pick" accept="image/*" hidden></label>
-    <label class="btn ghost sm" style="margin:0">Chụp selfie<input type="file" id="cam" accept="image/*" capture="user" hidden></label></div></div>
+    <label class="btn ghost sm" style="margin:0">Chụp selfie<input type="file" id="cam" accept="image/*" capture="user" hidden></label></div>
+    <div id="avOpts" ${draft.avatar_url ? '' : 'hidden'}>
+      <label class="crop-zoom"><span>Nhỏ</span><input class="zoom" id="avs" type="range" min="${AV_MIN}" max="${AV_MAX}" step="1" value="${draft.avatar_size}" aria-label="Kích thước ảnh trên thẻ"><span>Lớn</span></label>
+      <div class="opts">${[['round', 'Khung tròn'], ['square', 'Khung vuông bo góc']].map(([v, l]) =>
+        `<button type="button" class="abtn" data-sh="${v}" aria-pressed="${v === draft.avatar_shape}">${l}</button>`).join('')}</div>
+    </div></div>
   <div class="box"><h2>Mẫu thẻ</h2><div class="tpls">${TPLS.map(t =>
     `<button type="button" class="tpl" data-t="${t.id}" style="background:${t.bg}" aria-label="Mẫu ${t.id}" aria-pressed="${t.id === draft.card_template_id}"></button>`).join('')}</div></div>
   <div class="box"><h2>Font chữ</h2><div class="opts">${FONTS.map(f =>
@@ -89,6 +94,7 @@ export function editor() {
   const hint = $('#saveHint'), hintHtml = hint.innerHTML;
   const redraw = () => { // mỗi lần đổi thiết kế/tên -> hiện lại ghi chú nhắc bấm Lưu
     paint();
+    $('#avOpts').hidden = !draft.avatar_url; // chỉ hiện chỉnh cỡ/khung khi thẻ đang có ảnh
     if (hint.classList.contains('done')) { hint.classList.remove('done'); hint.innerHTML = hintHtml; }
     hint.hidden = false;
   };
@@ -112,6 +118,8 @@ export function editor() {
     app.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x === b));
   });
   pick('.tpl', 't', 'card_template_id', Number); pick('.fbtn', 'f', 'card_font', String); pick('.sbtn', 's', 'card_font_size', Number);
+  $('#avs').addEventListener('input', e => { draft.avatar_size = +e.target.value; redraw(); });
+  pick('.abtn', 'sh', 'avatar_shape', String);
   [$('#pick'), $('#cam')].forEach(i => i.onchange = async () => {
     const f = i.files[0]; if (!f) return;
     try { const d = await cropAvatar(f); if (d) { newAvatar = d; draft.avatar_url = d; redraw(); } } // mở hộp căn chỉnh ảnh trước khi dùng
@@ -160,6 +168,7 @@ export function editor() {
     if (np) p.newPassword = np;
     if (needCp()) { p.currentPassword = $('#cp').value; if (!p.currentPassword) throw Error('Nhập mật khẩu hiện tại để xác nhận thay đổi'); }
     const d = await api('updateProfile', p); // tại đây API mới kiểm tra trùng SĐT/tên đăng nhập
+    saveAvatarPrefs(d.user, draft); // cỡ + khung ảnh thẻ: lưu trên máy này
     let upErr = '';
     if (newAvatar) { try { const a = await api('uploadAvatar', { image: newAvatar }); d.user.avatar_url = a.avatar_url; newAvatar = null; } catch (e) { upErr = e.message; } }
     setSession(d); editor();
