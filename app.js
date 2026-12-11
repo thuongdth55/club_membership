@@ -6,6 +6,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const clean = s => String(s || '').trim().toLowerCase();
 const money = p => new Intl.NumberFormat('vi-VN').format(Math.round(p * 1000)) + 'đ'; // 10 điểm -> 10.000đ
 
+// 6 mẫu thẻ (id 1-6 khớp với backend). c = 3 màu nền chéo, fg = màu chữ, ac = màu nhấn
+const TPLS = [
+  { id: 1, c: ['#08080c', '#1a1710', '#33290f'], fg: '#f6e7c1', ac: '#e2bb5a' }, // Obsidian Gold
+  { id: 2, c: ['#03231c', '#0a4d3d', '#14866b'], fg: '#eafff7', ac: '#8cf0cb' }, // Emerald
+  { id: 3, c: ['#170c33', '#4a2bb0', '#e0489f'], fg: '#ffffff', ac: '#ffd3f1' }, // Aurora
+  { id: 4, c: ['#2a1019', '#8c3d58', '#f0a58f'], fg: '#fff6f1', ac: '#ffe1cf' }, // Rosé
+  { id: 5, c: ['#040f2b', '#0a3a9c', '#1fb6e6'], fg: '#ffffff', ac: '#a5f1ff' }, // Ocean
+  { id: 6, c: ['#faf6ec', '#efe6d2', '#d8c8a4'], fg: '#2b2314', ac: '#8f6f22' }  // Pearl
+].map(t => ({ ...t, bg: `linear-gradient(135deg,${t.c[0]} 0%,${t.c[1]} 55%,${t.c[2]} 100%)` }));
+const tplOf = id => TPLS.find(x => x.id === id) || TPLS[0];
+
 // ---------- Validate (chỉ ở frontend; kiểm tra trùng do API trả về khi bấm nút) ----------
 const vPhone = v => /^0\d{9}$/.test(v) ? '' : 'SĐT phải đủ 10 số';
 const vUser = v => /^[a-z0-9_.@-]{3,30}$/.test(v) && /[a-z]/.test(v) ? '' : 'Tên đăng nhập viết liền không dấu, tối thiểu 3 ký tự, có ít nhất 1 chữ cái, vd alex_2k hoặc luna.102';
@@ -44,7 +55,8 @@ function check(id, fn) {
 
 // ---------- Đăng nhập / Tạo tài khoản ----------
 function authView(reg) {
-  app.innerHTML = `<h1>Thẻ thành viên</h1>
+  app.innerHTML = `<div class="logo" aria-hidden="true">✦</div><h1>Thẻ thành viên</h1>
+  <p class="sub">${reg ? 'Tạo thẻ của riêng bạn chỉ trong 30 giây' : 'Đăng nhập để xem điểm và thẻ của bạn'}</p>
   <form id="f" novalidate>
     ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd alex_2k' : '', 'autocomplete="username" autocapitalize="none"')}
     ${pwField('pw', 'Mật khẩu (gồm 3 - 10 chữ số)', reg ? 'new-password' : 'current-password', reg ? '3-10 chữ số' : '')}
@@ -73,6 +85,7 @@ function authView(reg) {
 }
 
 // ---------- Thẻ ----------
+const qrText = u => u.phone || u.username;
 function qrHtml(text) { // QR tự vẽ từ ma trận; thư viện lỗi/offline thì bỏ qua QR
   if (!text || typeof qrcode !== 'function') return '';
   try {
@@ -82,15 +95,123 @@ function qrHtml(text) { // QR tự vẽ từ ma trận; thư viện lỗi/offlin
     return `<div class="qr" role="img" aria-label="Mã QR ${esc(text)}"><svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}"/></svg></div>`;
   } catch (e) { return ''; }
 }
-const cardHtml = u => {
-  const t = CONFIG.TEMPLATES.find(x => x.id === u.card_template_id) || CONFIG.TEMPLATES[0];
+const initialOf = u => (((u.displayName || '?').trim().split(' ').pop() || '?')[0] || '?').toUpperCase();
+const cardHtml = (u, enter) => {
+  const t = tplOf(u.card_template_id);
   const font = FONTS.includes(u.card_font) ? u.card_font : FONTS[0], size = +u.card_font_size || 16;
-  const ini = (u.displayName || '?').trim().split(' ').pop()[0];
-  return `<div class="card" style="background:${t.bg};color:${t.fg};font-family:'${font}',sans-serif;font-size:${size}px">
-    <div class="top"><div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : esc(ini)}</div>
+  return `<div class="card${enter ? ' enter' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]};--fg:${t.fg};--ac:${t.ac};font-family:'${font}',sans-serif;font-size:${size}px">
+    <i class="orb o1"></i><i class="orb o2"></i><i class="glare"></i>
+    <div class="c-top"><span class="brand">Thẻ thành viên</span><span class="chip" aria-hidden="true"></span></div>
+    <div class="c-mid"><div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : esc(initialOf(u))}</div>
     <div class="who"><small>${esc(u.namePrefix)}</small><strong>${esc(u.displayName)}</strong></div></div>
-    <div class="bot"><div class="pts"><small>Điểm tích lũy</small><span>${money(u.points)}</span></div>${qrHtml(u.phone || u.username)}</div></div>`;
+    <div class="c-bot"><div class="pts"><small>Điểm tích lũy</small><span data-pts="${+u.points || 0}">${money(u.points || 0)}</span></div>${qrHtml(qrText(u))}</div></div>`;
 };
+function countUp(el) { // điểm chạy từ 0 lên khi mở thẻ
+  if (!el) return;
+  const to = +el.dataset.pts || 0;
+  if (!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now();
+  const step = t => { const p = Math.min(1, (t - t0) / 900); el.textContent = money(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+// ---------- Tải thẻ thành ảnh (tự vẽ bằng canvas, không cần thư viện ngoài) ----------
+const CW = 1000, CH = 630;
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function rrPath(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function fitText(c, text, maxW) {
+  if (c.measureText(text).width <= maxW) return text;
+  while (text.length > 1 && c.measureText(text + '…').width > maxW) text = text.slice(0, -1);
+  return text + '…';
+}
+const loadImg = src => new Promise((ok, no) => {
+  const i = new Image();
+  if (!src.startsWith('data:')) { i.crossOrigin = 'anonymous'; src += (src.includes('?') ? '&' : '?') + 'cors=1'; } // tránh dùng bản ảnh cache không có CORS
+  i.onload = () => ok(i); i.onerror = no; i.src = src;
+});
+async function renderCard(u) {
+  const t = tplOf(u.card_template_id), font = FONTS.includes(u.card_font) ? u.card_font : FONTS[0], s = (+u.card_font_size || 16) / 16, SC = 2;
+  await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 40px "${font}"`).catch(() => {})));
+  let img = null, avatarFailed = false;
+  if (u.avatar_url) { try { img = await loadImg(u.avatar_url); } catch (e) { avatarFailed = true; } }
+
+  const cv = document.createElement('canvas'); cv.width = CW * SC; cv.height = CH * SC;
+  const c = cv.getContext('2d'); c.scale(SC, SC);
+  const F = (w, px) => `${w} ${px}px "${font}", sans-serif`, spacing = v => { if ('letterSpacing' in c) c.letterSpacing = v; };
+
+  // nền + hiệu ứng (cắt theo bo góc)
+  c.save(); rrPath(c, 0, 0, CW, CH, 48); c.clip();
+  const o = (CW + CH) * 0.25, g = c.createLinearGradient(CW / 2 - o, CH / 2 - o, CW / 2 + o, CH / 2 + o); // 135deg như CSS
+  g.addColorStop(0, t.c[0]); g.addColorStop(.55, t.c[1]); g.addColorStop(1, t.c[2]);
+  c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 2;
+  for (let r = 40; r < 1100; r += 34) { c.beginPath(); c.arc(CW, 0, r, 0, Math.PI * 2); c.stroke(); }
+  const orb = (x, y, r, a) => { const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, hexA(t.ac, a)); rg.addColorStop(1, hexA(t.ac, 0)); c.fillStyle = rg; c.fillRect(x - r, y - r, r * 2, r * 2); };
+  orb(860, -60, 380, .3); orb(-40, 720, 300, .24);
+  const sg = c.createLinearGradient(0, 0, CW, CH * .65);
+  sg.addColorStop(.35, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.13)'); sg.addColorStop(.65, 'rgba(255,255,255,0)');
+  c.fillStyle = sg; c.fillRect(0, 0, CW, CH);
+  c.restore();
+  rrPath(c, 1.5, 1.5, CW - 3, CH - 3, 47); c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 3; c.stroke();
+
+  c.textBaseline = 'middle'; c.textAlign = 'left';
+  // thương hiệu + chip
+  c.fillStyle = t.ac; c.font = F(600, 22); spacing('6px'); c.fillText('THẺ THÀNH VIÊN', 64, 86); spacing('0px');
+  const cx = CW - 64 - 100, cy = 48, cg = c.createLinearGradient(cx, cy, cx + 100, cy + 76);
+  cg.addColorStop(0, '#f6e3a1'); cg.addColorStop(.5, '#c9a24a'); cg.addColorStop(1, '#f1d98f');
+  rrPath(c, cx, cy, 100, 76, 16); c.fillStyle = cg; c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(cx + 33, cy); c.lineTo(cx + 33, cy + 76); c.moveTo(cx + 67, cy); c.lineTo(cx + 67, cy + 76); c.moveTo(cx + 33, cy + 38); c.lineTo(cx + 67, cy + 38); c.stroke();
+
+  // ảnh đại diện
+  const ax = 132, ay = 290, ar = 68;
+  c.beginPath(); c.arc(ax, ay, ar, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
+  if (img) {
+    c.save(); c.beginPath(); c.arc(ax, ay, ar, 0, Math.PI * 2); c.clip();
+    const m = Math.min(img.width, img.height);
+    c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, ax - ar, ay - ar, ar * 2, ar * 2); c.restore();
+  } else {
+    c.fillStyle = t.fg; c.font = F(700, 64); c.textAlign = 'center'; c.fillText(initialOf(u), ax, ay + 3); c.textAlign = 'left';
+  }
+  c.beginPath(); c.arc(ax, ay, ar + 2, 0, Math.PI * 2); c.strokeStyle = t.ac; c.lineWidth = 4; c.stroke();
+
+  // danh xưng + tên
+  c.fillStyle = t.fg; c.globalAlpha = .75; c.font = F(600, 22); spacing('4px'); c.fillText(String(u.namePrefix || '').toUpperCase(), 232, 256); spacing('0px'); c.globalAlpha = 1;
+  c.font = F(700, 58 * s); c.fillText(fitText(c, String(u.displayName || ''), CW - 64 - 232), 232, 314);
+
+  // điểm
+  c.globalAlpha = .75; c.font = F(600, 20); spacing('4px'); c.fillText('ĐIỂM TÍCH LŨY', 64, 440); spacing('0px'); c.globalAlpha = 1;
+  const pts = money(u.points || 0), maxW = 766 - 64 - 30; let px = 82 * s;
+  c.font = F(700, px); while (px > 30 && c.measureText(pts).width > maxW) { px -= 2; c.font = F(700, px); }
+  c.fillText(pts, 64, 508);
+
+  // QR
+  const qt = qrText(u);
+  if (qt && typeof qrcode === 'function') {
+    try {
+      const bx = 766, by = 400, bs = 170;
+      rrPath(c, bx, by, bs, bs, 22); c.fillStyle = '#fff'; c.fill();
+      const q = qrcode(0, 'M'); q.addData(qt); q.make();
+      const n = q.getModuleCount(), m = Math.floor((bs - 28) / n), off = (bs - m * n) / 2;
+      c.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) c.fillRect(bx + off + k * m, by + off + r * m, m, m);
+    } catch (e) { /* bỏ qua QR */ }
+  }
+  return { canvas: cv, avatarFailed };
+}
+const slug = s => String(s || 'the').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'the';
+async function downloadCard(u) {
+  const { canvas, avatarFailed } = await renderCard(u);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  if (!blob) throw Error('Không tạo được ảnh thẻ, vui lòng thử lại');
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'the-thanh-vien-' + slug(u.displayName) + '.png';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return avatarFailed;
+}
 
 async function compress(file) { // vuông, ~80KB
   const bmp = await createImageBitmap(file), s = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
@@ -126,15 +247,18 @@ function editor() {
   let newAvatar = null;
   const view = () => ({ ...u, ...draft });
   app.innerHTML = `<h1>Thẻ của bạn</h1>
-  <div id="preview">${cardHtml(view())}</div>
-  <button type="button" class="btn ghost" id="hist">Lịch sử tích điểm & đổi điểm</button>
+  <div id="preview" class="stage"><div id="tilt" class="tilt">${cardHtml(view(), true)}</div></div>
+  <div class="actions">
+    <button type="button" class="btn" id="dl">⬇ Tải ảnh thẻ</button>
+    <button type="button" class="btn ghost" id="hist">Lịch sử điểm</button>
+  </div>
   <div class="box"><h2>Danh xưng</h2><div class="radios">
     <label><input type="radio" name="pf" value="Mr." ${u.namePrefix !== 'Ms.' ? 'checked' : ''}>Mr.</label>
     <label><input type="radio" name="pf" value="Ms." ${u.namePrefix === 'Ms.' ? 'checked' : ''}>Ms.</label></div></div>
   <div class="box"><h2>Ảnh thẻ</h2><div class="row">
     <label class="btn ghost sm" style="margin:0">Chọn ảnh<input type="file" id="pick" accept="image/*" hidden></label>
     <label class="btn ghost sm" style="margin:0">Chụp selfie<input type="file" id="cam" accept="image/*" capture="user" hidden></label></div></div>
-  <div class="box"><h2>Mẫu thẻ</h2><div class="tpls">${CONFIG.TEMPLATES.map(t =>
+  <div class="box"><h2>Mẫu thẻ</h2><div class="tpls">${TPLS.map(t =>
     `<button type="button" class="tpl" data-t="${t.id}" style="background:${t.bg}" aria-label="Mẫu ${t.id}" aria-pressed="${t.id === draft.card_template_id}"></button>`).join('')}</div></div>
   <div class="box"><h2>Font chữ</h2><div class="opts">${FONTS.map(f =>
     `<button type="button" class="fbtn" data-f="${f}" style="font-family:'${f}'" aria-pressed="${f === draft.card_font}">${f}</button>`).join('')}</div></div>
@@ -150,7 +274,18 @@ function editor() {
   <button class="btn" id="save">Lưu thay đổi</button>
   <button class="btn ghost" id="out">Đăng xuất</button>
   <dialog id="dlg"></dialog>`;
-  const redraw = () => $('#preview').innerHTML = cardHtml(view());
+  const redraw = () => { $('#tilt').innerHTML = cardHtml(view()); };
+  countUp($('#tilt .pts span'));
+
+  // Thẻ nghiêng 3D theo con trỏ/ngón tay + ánh sáng phản chiếu
+  const st = $('#preview'), tl = $('#tilt');
+  st.addEventListener('pointermove', ev => {
+    const r = st.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    tl.style.transition = 'transform .08s'; tl.style.transform = `rotateY(${(x - .5) * 16}deg) rotateX(${(.5 - y) * 12}deg)`;
+    tl.style.setProperty('--mx', x * 100 + '%'); tl.style.setProperty('--my', y * 100 + '%'); tl.classList.add('hot');
+  });
+  st.addEventListener('pointerleave', () => { tl.style.transition = ''; tl.style.transform = ''; tl.classList.remove('hot'); });
+
   app.querySelectorAll('input[name=pf]').forEach(r => r.onchange = () => { draft.namePrefix = r.value; redraw(); });
   const pick = (sel, attr, key, conv) => app.querySelectorAll(sel).forEach(b => b.onclick = () => {
     draft[key] = conv(b.dataset[attr]); redraw();
@@ -160,6 +295,13 @@ function editor() {
   [$('#pick'), $('#cam')].forEach(i => i.onchange = async () => {
     if (!i.files[0]) return;
     try { newAvatar = await compress(i.files[0]); draft.avatar_url = newAvatar; redraw(); } catch (e) { $('#msg').textContent = 'Không đọc được ảnh này'; }
+  });
+
+  // Tải ảnh thẻ đúng như đang xem trên màn hình (kể cả phần chưa lưu)
+  $('#dl').onclick = e => run(e.currentTarget, async () => {
+    const noAvatar = await downloadCard(view());
+    const m = $('#msg'); m.className = 'msg ok';
+    m.textContent = noAvatar ? 'Đã tải thẻ (chưa kèm ảnh đại diện do máy chủ ảnh chưa cho phép)' : 'Đã tải ảnh thẻ về máy';
   });
 
   // Tài khoản & bảo mật: báo lỗi ngay khi nhập xong; chỉ hiện ô mật khẩu hiện tại khi có thay đổi
