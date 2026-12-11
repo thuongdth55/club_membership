@@ -86,41 +86,42 @@ button:focus-visible,summary:focus-visible,.radios label:has(input:focus-visible
 .msg{min-height:1.3em;margin:14px 0 0;color:var(--err);font-size:.9rem;text-align:center}.msg.ok{color:var(--ok)}
 .msg:not(:empty){animation:pop .35s both}
 
-/* ---------- Thẻ thành viên ---------- */
+/* ---------- Thẻ thành viên ----------
+   Bố cục cố định theo khung 1000×630 (1cqw = 10 đơn vị), mọi thứ đặt tuyệt đối và tính bằng cqw
+   => thẻ co giãn đồng đều trên mọi màn hình, không bao giờ tràn hay mất chữ, và ảnh xuất ra khớp 100%. */
 .stage{perspective:900px;margin:10px 0 4px;container-type:inline-size}
 .tilt{transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.9,.3,1);will-change:transform}
-.card{--c1:#08080c;--c2:#1a1710;--c3:#33290f;--fg:#f6e7c1;--ac:#e2bb5a;
-  position:relative;isolation:isolate;aspect-ratio:1.586;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
-  padding:6% 6.5%;gap:.4em;border-radius:22px;color:var(--fg);
+.card{--c1:#08080c;--c2:#1a1710;--c3:#33290f;--fg:#f6e7c1;--ac:#e2bb5a;--s:1;
+  position:relative;isolation:isolate;width:100%;aspect-ratio:1000/630;overflow:hidden;border-radius:4.8cqw;color:var(--fg);
   background:linear-gradient(135deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%);
   box-shadow:0 34px 60px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.14) inset,0 1px 0 rgba(255,255,255,.35) inset}
+.card>*{position:absolute}
 .card.enter{animation:cardIn .9s cubic-bezier(.2,.9,.3,1) both}
 /* hoa văn vòng cung mảnh */
-.card::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 100% 0,transparent 0 14px,rgba(255,255,255,.05) 14px 15px)}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 100% 0,transparent 0 1.4cqw,rgba(255,255,255,.05) 1.4cqw 1.5cqw)}
 /* vệt sáng quét qua thẻ */
 .card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.2) 50%,transparent 65%);background-size:250% 100%;animation:sweep 7s ease-in-out infinite}
-.orb{position:absolute;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--ac),transparent 65%);opacity:.3}
-.o1{width:75%;aspect-ratio:1;right:-22%;top:-40%;animation:drift 9s ease-in-out infinite alternate}
-.o2{width:60%;aspect-ratio:1;left:-18%;bottom:-48%;animation:drift 11s ease-in-out -4s infinite alternate}
-.glare{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,30%) var(--my,0%),rgba(255,255,255,.3),transparent 55%)}
+.orb{z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--ac),transparent 65%);opacity:.3}
+.o1{width:75%;aspect-ratio:1;right:-22%;top:-60%;animation:drift 9s ease-in-out infinite alternate}
+.o2{width:60%;aspect-ratio:1;left:-18%;bottom:-70%;animation:drift 11s ease-in-out -4s infinite alternate}
+.glare{inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,30%) var(--my,0%),rgba(255,255,255,.3),transparent 55%)}
 .hot .glare{opacity:1}
-.c-top{display:flex;justify-content:space-between;align-items:center}
-.brand{font-size:.62em;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:var(--ac)}
-.chip{width:2.9em;height:2.2em;border-radius:.45em;box-shadow:0 2px 8px rgba(0,0,0,.35);
+.brand{left:6.4cqw;top:7cqw;height:3.2cqw;line-height:3.2cqw;font-size:2.2cqw;font-weight:600;letter-spacing:.6cqw;text-transform:uppercase;color:var(--ac);white-space:nowrap}
+.chip{right:6.4cqw;top:4.8cqw;width:10cqw;height:7.6cqw;border-radius:1.6cqw;box-shadow:0 2px 8px rgba(0,0,0,.35);
   background:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.25) 32% 34%,transparent 34% 66%,rgba(0,0,0,.25) 66% 68%,transparent 68%),
   linear-gradient(0deg,transparent 46%,rgba(0,0,0,.25) 46% 54%,transparent 54%),linear-gradient(135deg,#f6e3a1,#c9a24a 50%,#f1d98f)}
-.c-mid{display:flex;align-items:center;gap:.95em;min-width:0}
-.av{width:4em;height:4em;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;font-weight:700;
-  background:rgba(255,255,255,.22);box-shadow:0 0 0 2px var(--ac),0 8px 22px -6px rgba(0,0,0,.6)}
+.av{left:6.4cqw;top:22.2cqw;width:13.6cqw;height:13.6cqw;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:700;
+  background:rgba(255,255,255,.22);box-shadow:0 0 0 .25cqw var(--ac),0 .8cqw 2.2cqw -.6cqw rgba(0,0,0,.6)}
 .av img{width:100%;height:100%;object-fit:cover}
-.av .ini{font-size:1.6em;line-height:1}
-.who{min-width:0;flex:1}
-.who small{display:block;font-size:.68em;letter-spacing:.22em;text-transform:uppercase;opacity:.75}
-.who strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:1.45em;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
-.c-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.pts small{display:block;font-size:.66em;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
-.pts{min-width:0}.pts span{display:block;white-space:nowrap;font-size:2.1em;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
-.qr{width:5.2em;height:5.2em;background:#fff;padding:.4em;border-radius:.65em;flex:none;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
+.av .ini{font-size:6.4cqw;line-height:1}
+.who{left:23.2cqw;top:19cqw;width:70.4cqw;height:20cqw;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.who small{display:block;font-size:calc(var(--s)*2.2cqw);line-height:1.4;letter-spacing:.4cqw;text-transform:uppercase;opacity:.75}
+.who strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+  font-size:calc(var(--s)*5.8cqw);line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.pts{left:6.4cqw;bottom:6cqw;right:26cqw;min-width:0}
+.pts small{display:block;font-size:calc(var(--s)*2cqw);line-height:1.6;letter-spacing:.4cqw;text-transform:uppercase;opacity:.75}
+.pts span{display:block;font-size:calc(var(--s)*8.2cqw*var(--k,1));font-weight:700;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qr{right:6.4cqw;bottom:6cqw;width:17cqw;height:17cqw;padding:1.4cqw;background:#fff;border-radius:2.2cqw;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
 .qr svg{display:block;width:100%;height:100%}.qr path{fill:#000}
 
 /* ---------- Các khối chỉnh sửa ---------- */

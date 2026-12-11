@@ -95,16 +95,17 @@ function qrHtml(text) { // QR tự vẽ từ ma trận; thư viện lỗi/offlin
     return `<div class="qr" role="img" aria-label="Mã QR ${esc(text)}"><svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}"/></svg></div>`;
   } catch (e) { return ''; }
 }
+const ptsK = m => m.length > 11 ? .7 : m.length > 9 ? .83 : m.length > 7 ? .93 : 1; // số điểm dài thì chữ nhỏ lại
 const initialOf = u => (((u.displayName || '?').trim().split(' ').pop() || '?')[0] || '?').toUpperCase();
 const cardHtml = (u, enter) => {
   const t = tplOf(u.card_template_id);
   const font = FONTS.includes(u.card_font) ? u.card_font : FONTS[0], size = +u.card_font_size || 16;
-  return `<div class="card${enter ? ' enter' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]};--fg:${t.fg};--ac:${t.ac};font-family:'${font}',sans-serif;font-size:${size}px">
+  return `<div class="card${enter ? ' enter' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]};--fg:${t.fg};--ac:${t.ac};font-family:'${font}',sans-serif;--s:${size / 16}">
     <i class="orb o1"></i><i class="orb o2"></i><i class="glare"></i>
     <div class="c-top"><span class="brand">Thẻ thành viên</span><span class="chip" aria-hidden="true"></span></div>
     <div class="c-mid"><div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : `<b class="ini">${esc(initialOf(u))}</b>`}</div>
     <div class="who"><small>${esc(u.namePrefix)}</small><strong>${esc(u.displayName)}</strong></div></div>
-    <div class="c-bot"><div class="pts"><small>Điểm tích lũy</small><span data-pts="${+u.points || 0}">${money(u.points || 0)}</span></div>${qrHtml(qrText(u))}</div></div>`;
+    <div class="c-bot"><div class="pts"><small>Điểm tích lũy</small><span data-pts="${+u.points || 0}" style="--k:${ptsK(money(u.points || 0))}">${money(u.points || 0)}</span></div>${qrHtml(qrText(u))}</div></div>`;
 };
 function countUp(el) { // điểm chạy từ 0 lên khi mở thẻ
   if (!el) return;
@@ -132,6 +133,23 @@ const loadImg = src => new Promise((ok, no) => {
   if (!src.startsWith('data:')) { i.crossOrigin = 'anonymous'; src += (src.includes('?') ? '&' : '?') + 'cors=1'; } // tránh dùng bản ảnh cache không có CORS
   i.onload = () => ok(i); i.onerror = no; i.src = src;
 });
+function wrapLines(c, str, maxW, maxLines) { // ngắt dòng giống trình duyệt: theo từ, từ quá dài thì cắt theo ký tự
+  const out = []; let cur = '';
+  for (const word of str.split(/\s+/).filter(Boolean)) {
+    let w = word;
+    const t = cur ? cur + ' ' + w : w;
+    if (c.measureText(t).width <= maxW) { cur = t; continue; }
+    if (cur) { out.push(cur); cur = ''; }
+    while (c.measureText(w).width > maxW && w.length > 1) {
+      let n = w.length; while (n > 1 && c.measureText(w.slice(0, n)).width > maxW) n--;
+      out.push(w.slice(0, n)); w = w.slice(n);
+    }
+    cur = w;
+  }
+  if (cur) out.push(cur);
+  if (out.length > maxLines) { const rest = out.slice(maxLines - 1).join(' '); out.length = maxLines - 1; out.push(fitText(c, rest, maxW)); }
+  return out.length ? out : [''];
+}
 // Vẽ ảnh dựa trên chính thẻ đang hiển thị: lấy vị trí/kích thước/font của từng phần tử trong DOM rồi nhân tỉ lệ => bố cục luôn giống màn hình
 async function renderCard(u) {
   const card = $('#tilt .card');
@@ -152,9 +170,12 @@ async function renderCard(u) {
     c.save(); c.globalAlpha = +s.opacity; c.fillStyle = s.color; c.font = `${s.fontWeight} ${size}px "${fam}", sans-serif`;
     c.textBaseline = 'middle'; c.textAlign = o.center ? 'center' : 'left';
     if (native) c.letterSpacing = ls + 'px';
-    if (o.fit) str = fitText(c, str, r.w);
-    const cy = r.y + r.h / 2, x = o.center ? r.x + r.w / 2 : r.x;
-    if (ls && !native) { let cx = x; for (const ch of str) { c.fillText(ch, cx, cy); cx += c.measureText(ch).width + ls; } } else c.fillText(str, x, cy);
+    const x = o.center ? r.x + r.w / 2 : r.x;
+    const draw = (line, y) => {
+      if (ls && !native) { let cx = x; for (const ch of line) { c.fillText(ch, cx, y); cx += c.measureText(ch).width + ls; } } else c.fillText(line, x, y);
+    };
+    if (o.wrap) { const lh = px(s.lineHeight) || size * 1.2; wrapLines(c, str, r.w, o.wrap).forEach((ln, i) => draw(ln, r.y + lh * (i + .5))); }
+    else draw(o.fit ? fitText(c, str, r.w) : str, r.y + r.h / 2);
     c.restore();
   };
 
@@ -164,8 +185,8 @@ async function renderCard(u) {
   const o = (W + H) * 0.25, g = c.createLinearGradient(W / 2 - o, H / 2 - o, W / 2 + o, H / 2 + o); // 135deg như CSS
   g.addColorStop(0, t.c[0]); g.addColorStop(.55, t.c[1]); g.addColorStop(1, t.c[2]);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = SC;
-  for (let r = 14 * SC; r < W * 1.2; r += 15 * SC) { c.beginPath(); c.arc(W, 0, r, 0, Math.PI * 2); c.stroke(); }
+  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = W * .001;
+  for (let r = W * .014; r < W * 1.2; r += W * .015) { c.beginPath(); c.arc(W, 0, r, 0, Math.PI * 2); c.stroke(); }
   card.querySelectorAll('.orb').forEach(el => {
     const r = rel(el), cx = r.x + r.w / 2, cy = r.y + r.h / 2, rad = r.w * 0.707 * 0.65, rg = c.createRadialGradient(cx, cy, 0, cx, cy, rad);
     rg.addColorStop(0, hexA(t.ac, .3)); rg.addColorStop(1, hexA(t.ac, 0)); c.fillStyle = rg; c.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
@@ -200,11 +221,11 @@ async function renderCard(u) {
   } else {
     const ini = av.querySelector('.ini'); if (ini) text(ini, initialOf(u), { center: true });
   }
-  c.beginPath(); c.arc(ax, ay, rad + SC, 0, Math.PI * 2); c.strokeStyle = t.ac; c.lineWidth = 2 * SC; c.stroke();
+  { const lw = W * .0025; c.beginPath(); c.arc(ax, ay, rad + lw / 2, 0, Math.PI * 2); c.strokeStyle = t.ac; c.lineWidth = lw; c.stroke(); }
 
   // danh xưng, tên, điểm
   text(card.querySelector('.who small'), String(u.namePrefix || ''));
-  text(card.querySelector('.who strong'), String(u.displayName || ''), { fit: true });
+  text(card.querySelector('.who strong'), String(u.displayName || ''), { wrap: 2 });
   text(card.querySelector('.pts small'), 'Điểm tích lũy');
   text(card.querySelector('.pts span'), money(u.points || 0));
 
