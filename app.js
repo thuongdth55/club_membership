@@ -102,10 +102,10 @@ const cardHtml = (u, enter) => {
   const font = FONTS.includes(u.card_font) ? u.card_font : FONTS[0], size = +u.card_font_size || 16;
   return `<div class="card${enter ? ' enter' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]};--fg:${t.fg};--ac:${t.ac};font-family:'${font}',sans-serif;--s:${size / 16}">
     <i class="orb o1"></i><i class="orb o2"></i><i class="glare"></i>
-    <div class="c-top"><span class="brand">Thẻ thành viên</span><span class="chip" aria-hidden="true"></span></div>
-    <div class="c-mid"><div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : `<b class="ini">${esc(initialOf(u))}</b>`}</div>
-    <div class="who"><small>${esc(u.namePrefix)}</small><strong>${esc(u.displayName)}</strong></div></div>
-    <div class="c-bot"><div class="pts"><small>Điểm tích lũy</small><span data-pts="${+u.points || 0}" style="--k:${ptsK(money(u.points || 0))}">${money(u.points || 0)}</span></div>${qrHtml(qrText(u))}</div></div>`;
+    <span class="brand">Thẻ thành viên</span><span class="chip" aria-hidden="true"></span>
+    <div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : `<b class="ini">${esc(initialOf(u))}</b>`}</div>
+    <div class="who"><small>${esc(u.namePrefix)}</small><strong>${esc(u.displayName)}</strong></div>
+    <div class="pts"><small>Điểm tích lũy</small><span data-pts="${+u.points || 0}" style="--k:${ptsK(money(u.points || 0))}">${money(u.points || 0)}</span></div>${qrHtml(qrText(u))}</div>`;
 };
 function countUp(el) { // điểm chạy từ 0 lên khi mở thẻ
   if (!el) return;
