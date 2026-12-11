@@ -28,12 +28,11 @@
   background:rgba(255,255,255,.22);box-shadow:0 0 0 .25cqw var(--ac),0 .8cqw 2.2cqw -.6cqw rgba(0,0,0,.6)}
 .av img{width:100%;height:100%;object-fit:cover}
 .av .ini{font-family:var(--nf);font-size:calc(var(--s)*6.2cqw);line-height:1}
-/* Bố cục CÓ ảnh: ảnh to bên trái (cỡ --avs do người dùng chỉnh), tên và điểm xếp thành một cột bên phải ảnh */
-.has-av{--avl:calc(6.4cqw + var(--avs,30cqw) + 4cqw)}
-.has-av .av{top:calc(37cqw - var(--avs,30cqw)/2);width:var(--avs,30cqw);height:var(--avs,30cqw)}
-.has-av.sq .av{border-radius:3.2cqw}
+/* Bố cục CÓ ảnh: ảnh tròn cỡ cố định bên trái; tên chạy từ mép phải ảnh đến hết mép phải mã QR (cùng lề 6.4cqw), điểm nằm dưới tên */
+.has-av{--avs:30cqw;--avl:calc(6.4cqw + var(--avs) + 3.6cqw)}
+.has-av .av{top:calc(37cqw - var(--avs)/2);width:var(--avs);height:var(--avs)}
 .has-av .who{left:var(--avl);top:17cqw;width:calc(100cqw - var(--avl) - 6.4cqw);height:22cqw}
-.has-av .who strong{font-size:calc(var(--s)*5.4cqw)}
+.has-av .who strong{font-size:calc(var(--s)*5cqw)}
 .has-av .pts{left:var(--avl);right:23cqw}
 .has-av .pts span{font-size:calc(var(--m)*5cqw*var(--k,1))}
 /* Bố cục KHÔNG có ảnh: bỏ khung ảnh, tên chạy hết bề ngang và to hơn, thêm vạch nhấn ngăn với phần điểm cho cân đối */

@@ -108,8 +108,8 @@ async function renderCard(u) {
   // (bố cục không có ảnh: không có khung ảnh, thay bằng vạch nhấn)
   const av = card.querySelector('.av');
   if (av) {
-    const ar = rel(av), sq = card.classList.contains('sq'), br = W * .032, lw = W * .0025;
-    const shape = (grow = 0) => { if (sq) rrPath(c, ar.x - grow, ar.y - grow, ar.w + grow * 2, ar.h + grow * 2, br + grow); else { c.beginPath(); c.arc(ar.x + ar.w / 2, ar.y + ar.h / 2, ar.w / 2 + grow, 0, Math.PI * 2); } };
+    const ar = rel(av), lw = W * .0025;
+    const shape = (grow = 0) => { c.beginPath(); c.arc(ar.x + ar.w / 2, ar.y + ar.h / 2, ar.w / 2 + grow, 0, Math.PI * 2); };
     shape(); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
     c.save(); shape(); c.clip();
     if (img) { const m = Math.min(img.width, img.height); c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, ar.x, ar.y, ar.w, ar.h); }
