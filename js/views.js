@@ -5,7 +5,7 @@ import { S, api, setSession, clearSession } from './api.js';
 import { run, field, pwField, check } from './ui.js';
 import { cardHtml, countUp } from './card.js';
 import { downloadCard } from './export.js';
-import { compress } from './avatar.js';
+import { cropAvatar } from './cropper.js';
 import { histRow } from './history.js';
 
 export function logout() { clearSession(); authView(false); }
@@ -96,8 +96,10 @@ export function editor() {
   });
   pick('.tpl', 't', 'card_template_id', Number); pick('.fbtn', 'f', 'card_font', String); pick('.sbtn', 's', 'card_font_size', Number);
   [$('#pick'), $('#cam')].forEach(i => i.onchange = async () => {
-    if (!i.files[0]) return;
-    try { newAvatar = await compress(i.files[0]); draft.avatar_url = newAvatar; redraw(); } catch (e) { $('#msg').textContent = 'Không đọc được ảnh này'; }
+    const f = i.files[0]; if (!f) return;
+    try { const d = await cropAvatar(f); if (d) { newAvatar = d; draft.avatar_url = d; redraw(); } } // mở hộp căn chỉnh ảnh trước khi dùng
+    catch (e) { $('#msg').textContent = 'Không đọc được ảnh này'; }
+    i.value = ''; // cho phép chọn lại đúng ảnh đó lần nữa
   });
 
   // Tải ảnh thẻ đúng như đang xem trên màn hình (kể cả phần chưa lưu)
@@ -135,8 +137,11 @@ export function editor() {
     if (np) p.newPassword = np;
     if (needCp()) { p.currentPassword = $('#cp').value; if (!p.currentPassword) throw Error('Nhập mật khẩu hiện tại để xác nhận thay đổi'); }
     const d = await api('updateProfile', p); // tại đây API mới kiểm tra trùng SĐT/tên đăng nhập
-    if (newAvatar) { const a = await api('uploadAvatar', { image: newAvatar }); d.user.avatar_url = a.avatar_url; newAvatar = null; }
+    let upErr = '';
+    if (newAvatar) { try { const a = await api('uploadAvatar', { image: newAvatar }); d.user.avatar_url = a.avatar_url; newAvatar = null; } catch (e) { upErr = e.message; } }
     setSession(d); editor();
-    const m = $('#msg'); m.className = 'msg ok'; m.textContent = 'Đã lưu thay đổi';
+    const m = $('#msg');
+    if (upErr) { m.className = 'msg'; m.textContent = 'Đã lưu các thay đổi khác, nhưng chưa lưu được ảnh thẻ (' + upErr + '). Bạn thử chọn ảnh và lưu lại nhé.'; }
+    else { m.className = 'msg ok'; m.textContent = 'Đã lưu thay đổi'; }
   });
 }
