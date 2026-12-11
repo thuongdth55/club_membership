@@ -13,3 +13,6 @@ export async function api(action, data = {}) {
 }
 export function setSession(d) { S.user = d.user; if (d.token) { S.token = d.token; localStorage.setItem(LS, d.token); } }
 export function clearSession() { localStorage.removeItem(LS); S.token = null; S.user = null; }
+
+// Thông tin câu lạc bộ (tên, địa chỉ, SĐT) từ /club_info — S.club: undefined = chưa tải, null = tải lỗi
+export async function loadClub() { try { S.club = await api('getClubInfo'); } catch (e) { S.club = null; } }

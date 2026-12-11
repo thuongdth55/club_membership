@@ -1,7 +1,7 @@
 // Hai màn hình chính: đăng nhập/tạo tài khoản và chỉnh sửa thẻ
 import { $, app, esc, clean, vPhone, vUser, vLogin, vPw } from './utils.js';
 import { FONTS, SIZES, TPLS } from './constants.js';
-import { S, api, setSession, clearSession } from './api.js';
+import { S, api, setSession, clearSession, loadClub } from './api.js';
 import { run, field, pwField, check } from './ui.js';
 import { cardHtml, countUp } from './card.js';
 import { downloadCard } from './export.js';
@@ -77,7 +77,9 @@ export function editor() {
   <button class="btn" id="save">Lưu thay đổi</button>
   <button class="btn ghost" id="out">Đăng xuất</button>
   <dialog id="dlg"></dialog>`;
-  const redraw = () => { $('#tilt').innerHTML = cardHtml(view()); $('#saveHint').hidden = false; }; // mỗi lần đổi thiết kế -> nhắc bấm Lưu
+  const paint = () => { $('#tilt').innerHTML = cardHtml(view()); };
+  const redraw = () => { paint(); $('#saveHint').hidden = false; }; // mỗi lần đổi thiết kế -> nhắc bấm Lưu
+  if (S.club === undefined) loadClub().then(() => { if ($('#tilt')) paint(); }); // chưa có thông tin CLB thì tải rồi vẽ lại thẻ
   countUp($('#tilt .pts span'));
 
   // Thẻ nghiêng 3D theo con trỏ/ngón tay + ánh sáng phản chiếu

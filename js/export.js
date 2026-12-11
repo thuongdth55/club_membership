@@ -1,7 +1,8 @@
 // Xuất thẻ thành ảnh PNG: đọc vị trí/kích thước từng phần tử trên thẻ đang hiển thị rồi vẽ lại bằng canvas
 import { $, money } from './utils.js';
 import { FONTS, tplOf } from './constants.js';
-import { qrText, initialOf } from './card.js';
+import { qrText, initialOf, clubTitle } from './card.js';
+import { S } from './api.js';
 
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 function rrPath(c, x, y, w, h, r) {
@@ -83,6 +84,7 @@ async function renderCard(u) {
   rrPath(c, SC / 2, SC / 2, W - SC, H - SC, R); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = SC; c.stroke();
 
   // thương hiệu
+  const cl = card.querySelector('.club'); if (cl) text(cl, clubTitle(S.club), { fit: true });
   text(card.querySelector('.brand'), 'Thẻ thành viên');
 
   // chip
@@ -111,8 +113,30 @@ async function renderCard(u) {
   // danh xưng, tên, điểm
   text(card.querySelector('.who small'), String(u.namePrefix || ''));
   text(card.querySelector('.who strong'), String(u.displayName || ''), { wrap: 2 });
-  text(card.querySelector('.pts small'), 'Điểm tích lũy');
-  text(card.querySelector('.pts span'), money(u.points || 0));
+  // Ảnh tải về: thay số điểm bằng địa chỉ + SĐT của câu lạc bộ (nếu có); trên web vẫn hiện điểm
+  const club = S.club || {}, info = [];
+  if (club.address) info.push(['Địa chỉ: ', club.address]);
+  if (club.phone) info.push(['SĐT: ', club.phone]);
+  if (info.length) {
+    const pr = rel(card.querySelector('.pts')), cs = getComputedStyle(card), sc = parseFloat(cs.getPropertyValue('--s')) || 1;
+    const size = W * .029 * sc, lh = size * 1.45, blocks = [];
+    c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; if (native) c.letterSpacing = '0px';
+    info.forEach(([lab, val]) => {
+      c.font = `400 ${size}px "${fam}", sans-serif`; const lw = c.measureText(lab).width;
+      c.font = `700 ${size}px "${fam}", sans-serif`; blocks.push({ lab, lw, lines: wrapLines(c, val, pr.w - lw, 2) });
+    });
+    let y = pr.y + pr.h - blocks.reduce((n, b) => n + b.lines.length, 0) * lh; // căn sát đáy, thẳng hàng với mã QR
+    blocks.forEach(b => {
+      c.font = `400 ${size}px "${fam}", sans-serif`; c.fillStyle = t.fg; c.globalAlpha = .78; c.fillText(b.lab, pr.x, y + lh / 2);
+      c.font = `700 ${size}px "${fam}", sans-serif`; c.globalAlpha = 1;
+      b.lines.forEach((ln, i) => c.fillText(ln, pr.x + b.lw, y + lh * (i + .5)));
+      y += b.lines.length * lh;
+    });
+    c.restore();
+  } else {
+    text(card.querySelector('.pts small'), 'Điểm tích lũy');
+    text(card.querySelector('.pts span'), money(u.points || 0));
+  }
 
   // QR
   const qe = card.querySelector('.qr'), qt = qrText(u);
