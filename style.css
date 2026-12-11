@@ -87,11 +87,11 @@ button:focus-visible,summary:focus-visible,.radios label:has(input:focus-visible
 .msg:not(:empty){animation:pop .35s both}
 
 /* ---------- Thẻ thành viên ---------- */
-.stage{perspective:900px;margin:10px 0 4px}
+.stage{perspective:900px;margin:10px 0 4px;container-type:inline-size}
 .tilt{transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.9,.3,1);will-change:transform}
 .card{--c1:#08080c;--c2:#1a1710;--c3:#33290f;--fg:#f6e7c1;--ac:#e2bb5a;
   position:relative;isolation:isolate;aspect-ratio:1.586;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
-  padding:6% 6.5%;border-radius:22px;color:var(--fg);
+  padding:6% 6.5%;gap:.4em;border-radius:22px;color:var(--fg);
   background:linear-gradient(135deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%);
   box-shadow:0 34px 60px -24px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.14) inset,0 1px 0 rgba(255,255,255,.35) inset}
 .card.enter{animation:cardIn .9s cubic-bezier(.2,.9,.3,1) both}
@@ -116,7 +116,7 @@ button:focus-visible,summary:focus-visible,.radios label:has(input:focus-visible
 .av .ini{font-size:1.6em;line-height:1}
 .who{min-width:0;flex:1}
 .who small{display:block;font-size:.68em;letter-spacing:.22em;text-transform:uppercase;opacity:.75}
-.who strong{display:block;font-size:1.55em;line-height:1.2;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font-size:1.45em;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
 .c-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .pts small{display:block;font-size:.66em;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
 .pts{min-width:0}.pts span{display:block;white-space:nowrap;font-size:2.1em;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
