@@ -3,14 +3,14 @@
    - Font + thư viện QR (domain ngoài): lưu lại để lần sau mở nhanh và dùng được khi offline.
    - Các lệnh gọi máy chủ (POST tới GAS) không bao giờ được lưu.
    Khi sửa cấu trúc file, đổi VERSION để máy người dùng dọn bản cũ. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'ttv-' + VERSION;
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'css/base.css', 'css/card.css', 'css/components.css', 'css/theme-dark.css', 'css/theme-light.css', 'css/theme-toggle.css',
   'js/api.js', 'js/avatar.js', 'js/card.js', 'js/constants.js', 'js/cropper.js', 'js/export.js', 'js/history.js',
   'js/main.js', 'js/theme.js', 'js/ui.js', 'js/utils.js', 'js/views.js',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 const EXTERNAL = /(^|\.)(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)$/;
 

@@ -10,6 +10,9 @@ import { histRow } from './history.js';
 
 export function logout() { clearSession(); authView(false); }
 const normName = s => String(s || '').trim().replace(/\s+/g, ' '); // gọn khoảng trắng thừa trong tên
+// Thông báo thành công chỉ hiện vài giây rồi tự ẩn (chỉ ẩn nếu nội dung vẫn như lúc đầu, không đè lên thông báo mới)
+const fade = (el, hide, ms = 3500) => { const t = el.textContent; setTimeout(() => { if (el.isConnected && el.textContent === t) hide(); }, ms); };
+const clearMsg = el => () => { el.textContent = ''; el.className = 'msg'; };
 
 // ---------- Đăng nhập / Tạo tài khoản ----------
 export function authView(reg) {
@@ -121,6 +124,7 @@ export function editor() {
     const noAvatar = await downloadCard(view());
     const m = $('#msg'); m.className = 'msg ok';
     m.textContent = noAvatar ? 'Đã tải thẻ (chưa kèm ảnh đại diện do máy chủ ảnh chưa cho phép)' : 'Đã tải ảnh thẻ về máy';
+    fade(m, clearMsg(m));
   });
 
   // Tài khoản & bảo mật: báo lỗi ngay khi nhập xong; chỉ hiện ô mật khẩu hiện tại khi có thay đổi
@@ -161,8 +165,8 @@ export function editor() {
     setSession(d); editor();
     const m = $('#msg');
     if (upErr) { m.className = 'msg'; m.textContent = 'Đã lưu các thay đổi khác, nhưng chưa lưu được ảnh thẻ (' + upErr + '). Bạn thử chọn ảnh và lưu lại nhé.'; }
-    else { m.className = 'msg ok'; m.textContent = 'Đã lưu thay đổi'; }
-    if (quick) { const h = $('#saveHint'); h.hidden = false; h.classList.add('done'); h.textContent = (upErr ? '⚠ ' : '✓ ') + m.textContent; } // báo kết quả ngay tại ghi chú
+    else { m.className = 'msg ok'; m.textContent = 'Đã lưu thay đổi'; fade(m, clearMsg(m)); }
+    if (quick) { const h = $('#saveHint'); h.hidden = false; h.classList.add('done'); h.textContent = (upErr ? '⚠ ' : '✓ ') + m.textContent; if (!upErr) fade(h, () => { h.hidden = true; }); } // báo kết quả ngay tại ghi chú, vài giây sau tự ẩn
   }, quick ? '#hintMsg' : '#msg');
   $('#save').onclick = e => doSave(e.currentTarget);
   hint.onclick = e => { const b = e.target.closest('#saveQuick'); if (b) doSave(b, true); };
