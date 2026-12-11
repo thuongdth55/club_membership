@@ -1,0 +1,50 @@
+/* ===== Nền tảng: reset, nền trang, tiêu đề, hiệu ứng chuyển động (không chứa màu cụ thể, chỉ dùng biến theme) ===== */
+:root{
+  font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(70% 45% at 50% 0%,var(--root-glow),transparent 70%) fixed,var(--bg);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+
+/* Nền: hai quầng sáng trôi chậm */
+body::before,body::after{content:"";position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:var(--blob-op);pointer-events:none}
+body::before{left:-22vmax;top:-22vmax;background:radial-gradient(circle,var(--vio),transparent 65%);animation:blob1 18s ease-in-out infinite alternate}
+body::after{right:-28vmax;bottom:-28vmax;background:radial-gradient(circle,var(--pink),transparent 65%);animation:blob2 22s ease-in-out infinite alternate}
+
+main{position:relative;max-width:460px;margin:0 auto;padding:18px 18px 72px}
+
+/* ---------- Keyframes ---------- */
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes shine{to{background-position:200% 0}}
+@keyframes blob1{to{transform:translate(18vmax,14vmax) scale(1.15)}}
+@keyframes blob2{to{transform:translate(-16vmax,-18vmax) scale(.9)}}
+@keyframes drift{to{transform:translate(-8%,10%) scale(1.15)}}
+@keyframes sweep{0%,55%{background-position:160% 0}100%{background-position:-60% 0}}
+@keyframes cardIn{from{opacity:0;transform:translateY(50px) rotateX(28deg) scale(.9)}to{opacity:1;transform:none}}
+@keyframes sheet{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ringPulse{0%{box-shadow:0 0 0 0 rgba(242,198,109,.55)}100%{box-shadow:0 0 0 14px rgba(242,198,109,0)}}
+
+/* Hiện dần từng khối khi vào trang */
+main>*{animation:up .65s cubic-bezier(.2,.8,.2,1) both}
+main>:nth-child(2){animation-delay:.07s}main>:nth-child(3){animation-delay:.14s}main>:nth-child(4){animation-delay:.21s}
+main>:nth-child(5){animation-delay:.28s}main>:nth-child(6){animation-delay:.35s}main>:nth-child(7){animation-delay:.42s}
+main>:nth-child(8){animation-delay:.49s}main>:nth-child(9){animation-delay:.56s}main>:nth-child(n+10){animation-delay:.63s}
+
+/* ---------- Tiêu đề ---------- */
+h1{font-family:'Playfair Display',Georgia,serif;font-size:2.15rem;font-weight:700;letter-spacing:-.01em;text-align:center;margin:6px 0 6px;
+  background:var(--h1-grad);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:up .65s both,shine 7s linear infinite}
+h2{font-size:1.05rem;margin:0}
+.sub{text-align:center;color:var(--mut);font-size:.92rem;margin:0 0 20px}
+
+/* Khi đổi Sáng/Tối: màu chuyển mượt */
+html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:background-color .4s,color .4s,border-color .4s,box-shadow .4s,fill .4s!important}
+
+/* Tôn trọng người dùng muốn giảm chuyển động */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

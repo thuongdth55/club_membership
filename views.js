@@ -1,0 +1,138 @@
+// Hai màn hình chính: đăng nhập/tạo tài khoản và chỉnh sửa thẻ
+import { $, app, esc, clean, vPhone, vUser, vLogin, vPw } from './utils.js';
+import { FONTS, SIZES, TPLS } from './constants.js';
+import { S, api, setSession, clearSession } from './api.js';
+import { run, field, pwField, check } from './ui.js';
+import { cardHtml, countUp } from './card.js';
+import { downloadCard } from './export.js';
+import { compress } from './avatar.js';
+import { histRow } from './history.js';
+
+export function logout() { clearSession(); authView(false); }
+
+// ---------- Đăng nhập / Tạo tài khoản ----------
+export function authView(reg) {
+  app.innerHTML = `<h1>Thẻ thành viên</h1>
+  <p class="sub">${reg ? 'Tạo thẻ của riêng bạn chỉ trong 30 giây' : 'Đăng nhập để xem điểm và thẻ của bạn'}</p>
+  <form id="f" novalidate>
+    ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd alex_2k' : '', 'autocomplete="username" autocapitalize="none"')}
+    ${pwField('pw', 'Mật khẩu (gồm 3 - 10 chữ số)', reg ? 'new-password' : 'current-password', reg ? '3-10 chữ số' : '')}
+    ${reg ? field('name', 'Tên của bạn', 'Dùng để hiển thị trên thẻ thành viên', 'autocomplete="name"') +
+      `<div class="radios"><label><input type="radio" name="pf" value="Mr." checked>Mr.</label><label><input type="radio" name="pf" value="Ms.">Ms.</label></div>` : ''}
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn" id="go">${reg ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
+  </form>
+  <p class="switch">${reg ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'} <button type="button" class="link" id="sw">${reg ? 'Đăng nhập' : 'Tạo tài khoản'}</button></p>`;
+  $('#sw').onclick = () => authView(!reg);
+  const checks = reg ? [check('login', v => vLogin(clean(v))), check('pw', vPw), check('name', v => v.trim() ? '' : 'Vui lòng nhập tên của bạn')] : [];
+  $('#f').onsubmit = ev => {
+    ev.preventDefault();
+    run($('#go'), async () => {
+      const loginInput = clean($('#login').value), password = $('#pw').value;
+      if (!reg) {
+        if (!loginInput || !password) throw Error('Vui lòng nhập SĐT/tên đăng nhập và mật khẩu');
+        setSession(await api('login', { loginInput, password }));
+      } else {
+        if (checks.map(f => f()).includes(false)) { $('[aria-invalid=true]')?.focus(); throw Error('Vui lòng sửa các mục báo lỗi'); }
+        setSession(await api('register', { loginInput, password, displayName: $('#name').value.trim().replace(/\s+/g, ' '), namePrefix: $('input[name=pf]:checked').value }));
+      }
+      editor();
+    });
+  };
+}
+
+// ---------- Chỉnh sửa ----------
+export function editor() {
+  const u = S.user, draft = { namePrefix: u.namePrefix, card_template_id: u.card_template_id, card_font: u.card_font, card_font_size: u.card_font_size, avatar_url: u.avatar_url };
+  let newAvatar = null;
+  const view = () => ({ ...u, ...draft });
+  app.innerHTML = `<h1>Thẻ của bạn</h1>
+  <div id="preview" class="stage"><div id="tilt" class="tilt">${cardHtml(view(), true)}</div></div>
+  <div class="actions">
+    <button type="button" class="btn" id="dl">⬇ Tải ảnh thẻ</button>
+    <button type="button" class="btn ghost" id="hist">Lịch sử điểm</button>
+  </div>
+  <div class="box"><h2>Danh xưng</h2><div class="radios">
+    <label><input type="radio" name="pf" value="Mr." ${u.namePrefix !== 'Ms.' ? 'checked' : ''}>Mr.</label>
+    <label><input type="radio" name="pf" value="Ms." ${u.namePrefix === 'Ms.' ? 'checked' : ''}>Ms.</label></div></div>
+  <div class="box"><h2>Ảnh thẻ</h2><div class="row">
+    <label class="btn ghost sm" style="margin:0">Chọn ảnh<input type="file" id="pick" accept="image/*" hidden></label>
+    <label class="btn ghost sm" style="margin:0">Chụp selfie<input type="file" id="cam" accept="image/*" capture="user" hidden></label></div></div>
+  <div class="box"><h2>Mẫu thẻ</h2><div class="tpls">${TPLS.map(t =>
+    `<button type="button" class="tpl" data-t="${t.id}" style="background:${t.bg}" aria-label="Mẫu ${t.id}" aria-pressed="${t.id === draft.card_template_id}"></button>`).join('')}</div></div>
+  <div class="box"><h2>Font chữ</h2><div class="opts">${FONTS.map(f =>
+    `<button type="button" class="fbtn" data-f="${f}" style="font-family:'${f}'" aria-pressed="${f === draft.card_font}">${f}</button>`).join('')}</div></div>
+  <div class="box"><h2>Cỡ chữ</h2><div class="opts sizes">${SIZES.map(s =>
+    `<button type="button" class="sbtn" data-s="${s.v}" style="font-size:${s.v}px" aria-pressed="${s.v === draft.card_font_size}">${s.l}</button>`).join('')}</div></div>
+  <details><summary>Tài khoản & bảo mật</summary>
+    ${field('un', 'Tên đăng nhập', '', `value="${esc(u.username)}" autocapitalize="none" placeholder="chưa có"`)}
+    ${field('ph', 'Số điện thoại', '', `value="${esc(u.phone)}" inputmode="numeric" maxlength="10" placeholder="chưa có"`)}
+    ${pwField('np', 'Mật khẩu mới (bỏ trống nếu không đổi)', 'new-password', '3-10 chữ số')}
+    <div id="cpWrap" hidden>${pwField('cp', 'Mật khẩu hiện tại', 'current-password', 'Nhập để xác nhận thay đổi')}</div>
+  </details>
+  <p class="msg" id="msg" role="alert"></p>
+  <button class="btn" id="save">Lưu thay đổi</button>
+  <button class="btn ghost" id="out">Đăng xuất</button>
+  <dialog id="dlg"></dialog>`;
+  const redraw = () => { $('#tilt').innerHTML = cardHtml(view()); };
+  countUp($('#tilt .pts span'));
+
+  // Thẻ nghiêng 3D theo con trỏ/ngón tay + ánh sáng phản chiếu
+  const st = $('#preview'), tl = $('#tilt');
+  st.addEventListener('pointermove', ev => {
+    const r = st.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    tl.style.transition = 'transform .08s'; tl.style.transform = `rotateY(${(x - .5) * 16}deg) rotateX(${(.5 - y) * 12}deg)`;
+    tl.style.setProperty('--mx', x * 100 + '%'); tl.style.setProperty('--my', y * 100 + '%'); tl.classList.add('hot');
+  });
+  st.addEventListener('pointerleave', () => { tl.style.transition = ''; tl.style.transform = ''; tl.classList.remove('hot'); });
+
+  app.querySelectorAll('input[name=pf]').forEach(r => r.onchange = () => { draft.namePrefix = r.value; redraw(); });
+  const pick = (sel, attr, key, conv) => app.querySelectorAll(sel).forEach(b => b.onclick = () => {
+    draft[key] = conv(b.dataset[attr]); redraw();
+    app.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  pick('.tpl', 't', 'card_template_id', Number); pick('.fbtn', 'f', 'card_font', String); pick('.sbtn', 's', 'card_font_size', Number);
+  [$('#pick'), $('#cam')].forEach(i => i.onchange = async () => {
+    if (!i.files[0]) return;
+    try { newAvatar = await compress(i.files[0]); draft.avatar_url = newAvatar; redraw(); } catch (e) { $('#msg').textContent = 'Không đọc được ảnh này'; }
+  });
+
+  // Tải ảnh thẻ đúng như đang xem trên màn hình (kể cả phần chưa lưu)
+  $('#dl').onclick = e => run(e.currentTarget, async () => {
+    const noAvatar = await downloadCard(view());
+    const m = $('#msg'); m.className = 'msg ok';
+    m.textContent = noAvatar ? 'Đã tải thẻ (chưa kèm ảnh đại diện do máy chủ ảnh chưa cho phép)' : 'Đã tải ảnh thẻ về máy';
+  });
+
+  // Tài khoản & bảo mật: báo lỗi ngay khi nhập xong; chỉ hiện ô mật khẩu hiện tại khi có thay đổi
+  const chkUn = check('un', v => (v = clean(v)) ? vUser(v) : ''), chkPh = check('ph', v => (v = clean(v)) ? vPhone(v) : ''),
+    chkNp = check('np', v => v ? vPw(v) : '');
+  const needCp = () => clean($('#un').value) !== u.username || clean($('#ph').value) !== u.phone || !!$('#np').value;
+  ['un', 'ph', 'np'].forEach(id => $('#' + id).addEventListener('input', () => { $('#cpWrap').hidden = !needCp(); }));
+
+  $('#hist').onclick = async () => {
+    const dlg = $('#dlg'); dlg.innerHTML = '<h2>Lịch sử điểm</h2><p>Đang tải…</p>'; dlg.showModal();
+    let body;
+    try {
+      const { items } = await api('getHistory');
+      body = items.length ? `<ul class="hist">${items.map(histRow).join('')}</ul>` : '<p>Chưa có giao dịch nào.</p>';
+    } catch (e) { body = `<p class="msg">${esc(e.message)}</p>`; }
+    dlg.innerHTML = `<h2>Lịch sử điểm</h2>${body}<button type="button" class="btn" data-close>Đóng</button>`;
+  };
+  $('#dlg').onclick = e => { if (e.target.hasAttribute('data-close') || e.target === $('#dlg')) $('#dlg').close(); };
+  $('#out').onclick = logout;
+  $('#save').onclick = e => run(e.target, async () => {
+    if ([chkUn(), chkPh(), chkNp()].includes(false)) throw Error('Vui lòng sửa các mục báo lỗi');
+    const un = clean($('#un').value), ph = clean($('#ph').value), np = $('#np').value;
+    if (!un && !ph) throw Error('Cần giữ lại ít nhất SĐT hoặc tên đăng nhập');
+    const p = { namePrefix: draft.namePrefix, card_template_id: draft.card_template_id, card_font: draft.card_font, card_font_size: draft.card_font_size };
+    if (un !== u.username) p.username = un;
+    if (ph !== u.phone) p.phone = ph;
+    if (np) p.newPassword = np;
+    if (needCp()) { p.currentPassword = $('#cp').value; if (!p.currentPassword) throw Error('Nhập mật khẩu hiện tại để xác nhận thay đổi'); }
+    const d = await api('updateProfile', p); // tại đây API mới kiểm tra trùng SĐT/tên đăng nhập
+    if (newAvatar) { const a = await api('uploadAvatar', { image: newAvatar }); d.user.avatar_url = a.avatar_url; newAvatar = null; }
+    setSession(d); editor();
+    const m = $('#msg'); m.className = 'msg ok'; m.textContent = 'Đã lưu thay đổi';
+  });
+}

@@ -1,0 +1,21 @@
+/* ===== Giao diện SÁNG — "Ivory & Champagne" =====
+   Chỉ chứa biến màu (cùng tên biến với theme-dark.css). Muốn đổi màu cho giao diện sáng thì sửa file này. */
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f6f1e7;--ink:#231a10;--mut:#6f6557;--line:rgba(70,45,10,.15);--glass:rgba(255,255,255,.66);
+  --pri:#f2c66d;--pri2:#ffe7a8;
+  --gold-ink:#8a6212;--gold-ink2:#6e4e0c;
+  --vio:#cdbcff;--pink:#ffc4de;
+  --err:#c0283a;--ok:#0f8a5f;--neg:#c2415c;
+  --label:#3a2e1f;--field:rgba(255,255,255,.85);--field-focus:#fff;--ph:#9a9080;--autofill:#fff7e6;
+  --focus-border:#b8862a;--focus-ring:rgba(184,134,42,.22);
+  --chip:rgba(255,255,255,.75);--sel-bg:rgba(224,169,63,.2);--sel-ink:#6e4e0c;
+  --panel-shadow:0 24px 50px -26px rgba(90,60,10,.38);
+  --dialog-bg:rgba(255,252,246,.97);--backdrop:rgba(40,28,10,.42);--dialog-shadow:0 40px 80px -26px rgba(60,40,10,.5);
+  --h1-grad:linear-gradient(90deg,#7a5410,#c9962b 35%,#b8456f 70%,#7a5410);
+  --blob-op:.65;--root-glow:rgba(224,169,63,.22);
+  --tpl-border:rgba(70,45,10,.18);--tpl-on:#231a10;--tpl-glow:0 12px 26px -10px rgba(70,45,10,.4);
+  --card-shadow:0 30px 55px -24px rgba(70,45,10,.55);
+  --btn-glow:0 14px 28px -12px rgba(190,140,40,.55);--btn-glow-h:0 18px 32px -12px rgba(190,140,40,.7);
+  --ghost-sheen:rgba(255,255,255,.7);
+}
