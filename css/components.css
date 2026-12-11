@@ -58,17 +58,30 @@ button:focus-visible,summary:focus-visible,.radios label:has(input:focus-visible
 .fbtn,.sbtn{padding:11px 8px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--ink);cursor:pointer;font-size:1rem;transition:transform .15s,background .2s,border-color .2s}
 .fbtn:hover,.sbtn:hover{transform:translateY(-2px)}
 .fbtn[aria-pressed=true],.sbtn[aria-pressed=true]{border-color:var(--focus-border);background:var(--sel-bg);color:var(--sel-ink);font-weight:700}
+/* Mục thu gọn (Chỉnh sửa và thiết kế thẻ, Tài khoản & bảo mật): tam giác ở đầu, bấm để mở */
 details{margin-top:14px;padding:16px;border-radius:20px;background:var(--glass);border:1px solid var(--line)}
-summary{display:flex;justify-content:space-between;align-items:center;font-weight:700;cursor:pointer;list-style:none;color:var(--gold-ink2)}
+summary{display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer;list-style:none;color:var(--gold-ink2)}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"＋";transition:transform .25s}details[open] summary::after{transform:rotate(45deg)}
+summary::before{content:"";flex:none;border-left:.62em solid currentColor;border-top:.4em solid transparent;border-bottom:.4em solid transparent;transition:transform .25s}
+details[open]>summary::before{transform:rotate(90deg)}
+.fold>.box{margin-top:16px;padding:16px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.fold>.box:first-of-type{margin-top:14px}
+
+/* Ghi chú nhỏ dưới thẻ: nhắc bấm Lưu sau khi đổi thiết kế */
+.save-hint{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--sel-bg);border:1px solid var(--focus-border);color:var(--ink);
+  font-size:.84rem;line-height:1.45;text-align:center;animation:pop .35s both}
+.save-hint b{color:var(--gold-ink2)}
 
 /* ---------- Lịch sử điểm ---------- */
-dialog{width:min(440px,92vw);max-height:82vh;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:26px;color:var(--ink);
+dialog{width:min(440px,92vw);max-height:82vh;max-height:82dvh;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:26px;color:var(--ink);
   background:var(--dialog-bg);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--dialog-shadow)}
+dialog[open]{display:flex;flex-direction:column}
+.dlg-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 22px}
+.dlg-foot{flex:none;padding:14px 22px 22px;border-top:1px solid var(--line)}
+.dlg-foot .btn{margin-top:0}
 dialog[open]{animation:sheet .35s cubic-bezier(.2,.9,.3,1)}
 dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-dialog h2{font-family:'Playfair Display',Georgia,serif;font-size:1.5rem;color:var(--gold-ink2)}
+dialog h2{flex:none;margin:0;padding:22px 22px 4px;font-family:'Playfair Display',Georgia,serif;font-size:1.5rem;color:var(--gold-ink2)}
 .hist{list-style:none;margin:14px 0 0;padding:0}
 .hist li{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);animation:up .45s both}
 .hist li:nth-child(2){animation-delay:.05s}.hist li:nth-child(3){animation-delay:.1s}.hist li:nth-child(4){animation-delay:.15s}

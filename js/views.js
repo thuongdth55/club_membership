@@ -48,10 +48,12 @@ export function editor() {
   const view = () => ({ ...u, ...draft });
   app.innerHTML = `<h1>Thẻ của bạn</h1>
   <div id="preview" class="stage"><div id="tilt" class="tilt">${cardHtml(view(), true)}</div></div>
+  <p class="save-hint" id="saveHint" role="status" hidden><b>Ưng ý với thiết kế này?</b> Nhớ ấn nút <b>Lưu thay đổi</b> ở dưới cùng để lưu lại nhé.</p>
   <div class="actions">
     <button type="button" class="btn" id="dl">⬇ Tải ảnh thẻ</button>
     <button type="button" class="btn ghost" id="hist">Lịch sử điểm</button>
   </div>
+  <details class="fold" id="design"><summary>Chỉnh sửa và thiết kế thẻ</summary>
   <div class="box"><h2>Danh xưng</h2><div class="radios">
     <label><input type="radio" name="pf" value="Mr." ${u.namePrefix !== 'Ms.' ? 'checked' : ''}>Mr.</label>
     <label><input type="radio" name="pf" value="Ms." ${u.namePrefix === 'Ms.' ? 'checked' : ''}>Ms.</label></div></div>
@@ -64,7 +66,8 @@ export function editor() {
     `<button type="button" class="fbtn" data-f="${f}" style="font-family:'${f}'" aria-pressed="${f === draft.card_font}">${f}</button>`).join('')}</div></div>
   <div class="box"><h2>Cỡ chữ</h2><div class="opts sizes">${SIZES.map(s =>
     `<button type="button" class="sbtn" data-s="${s.v}" style="font-size:${s.v}px" aria-pressed="${s.v === draft.card_font_size}">${s.l}</button>`).join('')}</div></div>
-  <details><summary>Tài khoản & bảo mật</summary>
+  </details>
+  <details class="fold"><summary>Tài khoản & bảo mật</summary>
     ${field('un', 'Tên đăng nhập', '', `value="${esc(u.username)}" autocapitalize="none" placeholder="chưa có"`)}
     ${field('ph', 'Số điện thoại', '', `value="${esc(u.phone)}" inputmode="numeric" maxlength="10" placeholder="chưa có"`)}
     ${pwField('np', 'Mật khẩu mới (bỏ trống nếu không đổi)', 'new-password', '3-10 chữ số')}
@@ -74,7 +77,7 @@ export function editor() {
   <button class="btn" id="save">Lưu thay đổi</button>
   <button class="btn ghost" id="out">Đăng xuất</button>
   <dialog id="dlg"></dialog>`;
-  const redraw = () => { $('#tilt').innerHTML = cardHtml(view()); };
+  const redraw = () => { $('#tilt').innerHTML = cardHtml(view()); $('#saveHint').hidden = false; }; // mỗi lần đổi thiết kế -> nhắc bấm Lưu
   countUp($('#tilt .pts span'));
 
   // Thẻ nghiêng 3D theo con trỏ/ngón tay + ánh sáng phản chiếu
@@ -111,13 +114,14 @@ export function editor() {
   ['un', 'ph', 'np'].forEach(id => $('#' + id).addEventListener('input', () => { $('#cpWrap').hidden = !needCp(); }));
 
   $('#hist').onclick = async () => {
-    const dlg = $('#dlg'); dlg.innerHTML = '<h2>Lịch sử điểm</h2><p>Đang tải…</p>'; dlg.showModal();
+    const dlg = $('#dlg'), frame = b => `<h2>Lịch sử điểm</h2><div class="dlg-scroll">${b}</div><div class="dlg-foot"><button type="button" class="btn" data-close>Đóng</button></div>`;
+    dlg.innerHTML = frame('<p>Đang tải…</p>'); dlg.showModal();
     let body;
     try {
       const { items } = await api('getHistory');
       body = items.length ? `<ul class="hist">${items.map(histRow).join('')}</ul>` : '<p>Chưa có giao dịch nào.</p>';
     } catch (e) { body = `<p class="msg">${esc(e.message)}</p>`; }
-    dlg.innerHTML = `<h2>Lịch sử điểm</h2>${body}<button type="button" class="btn" data-close>Đóng</button>`;
+    dlg.innerHTML = frame(body);
   };
   $('#dlg').onclick = e => { if (e.target.hasAttribute('data-close') || e.target === $('#dlg')) $('#dlg').close(); };
   $('#out').onclick = logout;
