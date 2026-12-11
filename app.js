@@ -55,7 +55,7 @@ function check(id, fn) {
 
 // ---------- Đăng nhập / Tạo tài khoản ----------
 function authView(reg) {
-  app.innerHTML = `<div class="logo" aria-hidden="true">✦</div><h1>Thẻ thành viên</h1>
+  app.innerHTML = `<h1>Thẻ thành viên</h1>
   <p class="sub">${reg ? 'Tạo thẻ của riêng bạn chỉ trong 30 giây' : 'Đăng nhập để xem điểm và thẻ của bạn'}</p>
   <form id="f" novalidate>
     ${field('login', 'SĐT hoặc tên đăng nhập', reg ? 'Nhập SĐT hoặc tên đăng nhập viết liền không dấu vd alex_2k' : '', 'autocomplete="username" autocapitalize="none"')}
@@ -102,7 +102,7 @@ const cardHtml = (u, enter) => {
   return `<div class="card${enter ? ' enter' : ''}" style="--c1:${t.c[0]};--c2:${t.c[1]};--c3:${t.c[2]};--fg:${t.fg};--ac:${t.ac};font-family:'${font}',sans-serif;font-size:${size}px">
     <i class="orb o1"></i><i class="orb o2"></i><i class="glare"></i>
     <div class="c-top"><span class="brand">Thẻ thành viên</span><span class="chip" aria-hidden="true"></span></div>
-    <div class="c-mid"><div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : esc(initialOf(u))}</div>
+    <div class="c-mid"><div class="av">${u.avatar_url ? `<img src="${esc(u.avatar_url)}" alt="Ảnh thẻ">` : `<b class="ini">${esc(initialOf(u))}</b>`}</div>
     <div class="who"><small>${esc(u.namePrefix)}</small><strong>${esc(u.displayName)}</strong></div></div>
     <div class="c-bot"><div class="pts"><small>Điểm tích lũy</small><span data-pts="${+u.points || 0}">${money(u.points || 0)}</span></div>${qrHtml(qrText(u))}</div></div>`;
 };
@@ -132,72 +132,94 @@ const loadImg = src => new Promise((ok, no) => {
   if (!src.startsWith('data:')) { i.crossOrigin = 'anonymous'; src += (src.includes('?') ? '&' : '?') + 'cors=1'; } // tránh dùng bản ảnh cache không có CORS
   i.onload = () => ok(i); i.onerror = no; i.src = src;
 });
+// Vẽ ảnh dựa trên chính thẻ đang hiển thị: lấy vị trí/kích thước/font của từng phần tử trong DOM rồi nhân tỉ lệ => bố cục luôn giống màn hình
 async function renderCard(u) {
-  const t = tplOf(u.card_template_id), font = FONTS.includes(u.card_font) ? u.card_font : FONTS[0], s = (+u.card_font_size || 16) / 16, SC = 2;
-  await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 40px "${font}"`).catch(() => {})));
+  const card = $('#tilt .card');
+  if (!card) throw Error('Không tìm thấy thẻ để xuất ảnh');
+  const t = tplOf(u.card_template_id), fam = FONTS.includes(u.card_font) ? u.card_font : FONTS[0];
+  const SC = 2000 / card.offsetWidth, W = Math.round(card.offsetWidth * SC), H = Math.round(card.offsetHeight * SC);
+  await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 40px "${fam}"`).catch(() => {})));
   let img = null, avatarFailed = false;
   if (u.avatar_url) { try { img = await loadImg(u.avatar_url); } catch (e) { avatarFailed = true; } }
 
-  const cv = document.createElement('canvas'); cv.width = CW * SC; cv.height = CH * SC;
-  const c = cv.getContext('2d'); c.scale(SC, SC);
-  const F = (w, px) => `${w} ${px}px "${font}", sans-serif`, spacing = v => { if ('letterSpacing' in c) c.letterSpacing = v; };
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), native = 'letterSpacing' in c;
+  const px = v => (parseFloat(v) || 0) * SC;
+  const rel = el => { let x = 0, y = 0, e = el; while (e && e !== card) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x: x * SC, y: y * SC, w: el.offsetWidth * SC, h: el.offsetHeight * SC }; };
+  const text = (el, str, o = {}) => {
+    const s = getComputedStyle(el), r = rel(el), size = px(s.fontSize), ls = px(s.letterSpacing);
+    if (s.textTransform === 'uppercase') str = str.toUpperCase();
+    c.save(); c.globalAlpha = +s.opacity; c.fillStyle = s.color; c.font = `${s.fontWeight} ${size}px "${fam}", sans-serif`;
+    c.textBaseline = 'middle'; c.textAlign = o.center ? 'center' : 'left';
+    if (native) c.letterSpacing = ls + 'px';
+    if (o.fit) str = fitText(c, str, r.w);
+    const cy = r.y + r.h / 2, x = o.center ? r.x + r.w / 2 : r.x;
+    if (ls && !native) { let cx = x; for (const ch of str) { c.fillText(ch, cx, cy); cx += c.measureText(ch).width + ls; } } else c.fillText(str, x, cy);
+    c.restore();
+  };
 
   // nền + hiệu ứng (cắt theo bo góc)
-  c.save(); rrPath(c, 0, 0, CW, CH, 48); c.clip();
-  const o = (CW + CH) * 0.25, g = c.createLinearGradient(CW / 2 - o, CH / 2 - o, CW / 2 + o, CH / 2 + o); // 135deg như CSS
+  const R = px(getComputedStyle(card).borderTopLeftRadius);
+  c.save(); rrPath(c, 0, 0, W, H, R); c.clip();
+  const o = (W + H) * 0.25, g = c.createLinearGradient(W / 2 - o, H / 2 - o, W / 2 + o, H / 2 + o); // 135deg như CSS
   g.addColorStop(0, t.c[0]); g.addColorStop(.55, t.c[1]); g.addColorStop(1, t.c[2]);
-  c.fillStyle = g; c.fillRect(0, 0, CW, CH);
-  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 2;
-  for (let r = 40; r < 1100; r += 34) { c.beginPath(); c.arc(CW, 0, r, 0, Math.PI * 2); c.stroke(); }
-  const orb = (x, y, r, a) => { const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, hexA(t.ac, a)); rg.addColorStop(1, hexA(t.ac, 0)); c.fillStyle = rg; c.fillRect(x - r, y - r, r * 2, r * 2); };
-  orb(860, -60, 380, .3); orb(-40, 720, 300, .24);
-  const sg = c.createLinearGradient(0, 0, CW, CH * .65);
-  sg.addColorStop(.35, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.13)'); sg.addColorStop(.65, 'rgba(255,255,255,0)');
-  c.fillStyle = sg; c.fillRect(0, 0, CW, CH);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = SC;
+  for (let r = 14 * SC; r < W * 1.2; r += 15 * SC) { c.beginPath(); c.arc(W, 0, r, 0, Math.PI * 2); c.stroke(); }
+  card.querySelectorAll('.orb').forEach(el => {
+    const r = rel(el), cx = r.x + r.w / 2, cy = r.y + r.h / 2, rad = r.w * 0.707 * 0.65, rg = c.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    rg.addColorStop(0, hexA(t.ac, .3)); rg.addColorStop(1, hexA(t.ac, 0)); c.fillStyle = rg; c.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+  });
+  const sg = c.createLinearGradient(0, 0, W, H * .65);
+  sg.addColorStop(.35, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.1)'); sg.addColorStop(.65, 'rgba(255,255,255,0)');
+  c.fillStyle = sg; c.fillRect(0, 0, W, H);
   c.restore();
-  rrPath(c, 1.5, 1.5, CW - 3, CH - 3, 47); c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 3; c.stroke();
+  rrPath(c, SC / 2, SC / 2, W - SC, H - SC, R); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = SC; c.stroke();
 
-  c.textBaseline = 'middle'; c.textAlign = 'left';
-  // thương hiệu + chip
-  c.fillStyle = t.ac; c.font = F(600, 22); spacing('6px'); c.fillText('THẺ THÀNH VIÊN', 64, 86); spacing('0px');
-  const cx = CW - 64 - 100, cy = 48, cg = c.createLinearGradient(cx, cy, cx + 100, cy + 76);
+  // thương hiệu
+  text(card.querySelector('.brand'), 'Thẻ thành viên');
+
+  // chip
+  const chip = card.querySelector('.chip'), cr = rel(chip);
+  c.save(); rrPath(c, cr.x, cr.y, cr.w, cr.h, px(getComputedStyle(chip).borderTopLeftRadius)); c.clip();
+  const cg = c.createLinearGradient(cr.x, cr.y, cr.x + cr.w, cr.y + cr.h);
   cg.addColorStop(0, '#f6e3a1'); cg.addColorStop(.5, '#c9a24a'); cg.addColorStop(1, '#f1d98f');
-  rrPath(c, cx, cy, 100, 76, 16); c.fillStyle = cg; c.fill();
-  c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(cx + 33, cy); c.lineTo(cx + 33, cy + 76); c.moveTo(cx + 67, cy); c.lineTo(cx + 67, cy + 76); c.moveTo(cx + 33, cy + 38); c.lineTo(cx + 67, cy + 38); c.stroke();
+  c.fillStyle = cg; c.fillRect(cr.x, cr.y, cr.w, cr.h);
+  c.fillStyle = 'rgba(0,0,0,.25)';
+  c.fillRect(cr.x + cr.w * .32, cr.y, cr.w * .02, cr.h); c.fillRect(cr.x + cr.w * .66, cr.y, cr.w * .02, cr.h);
+  c.fillRect(cr.x, cr.y + cr.h * .46, cr.w, cr.h * .08);
+  c.restore();
 
   // ảnh đại diện
-  const ax = 132, ay = 290, ar = 68;
-  c.beginPath(); c.arc(ax, ay, ar, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
+  const av = card.querySelector('.av'), ar = rel(av), ax = ar.x + ar.w / 2, ay = ar.y + ar.h / 2, rad = ar.w / 2;
+  c.beginPath(); c.arc(ax, ay, rad, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
   if (img) {
-    c.save(); c.beginPath(); c.arc(ax, ay, ar, 0, Math.PI * 2); c.clip();
+    c.save(); c.beginPath(); c.arc(ax, ay, rad, 0, Math.PI * 2); c.clip();
     const m = Math.min(img.width, img.height);
-    c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, ax - ar, ay - ar, ar * 2, ar * 2); c.restore();
+    c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, ar.x, ar.y, ar.w, ar.h); c.restore();
   } else {
-    c.fillStyle = t.fg; c.font = F(700, 64); c.textAlign = 'center'; c.fillText(initialOf(u), ax, ay + 3); c.textAlign = 'left';
+    const ini = av.querySelector('.ini'); if (ini) text(ini, initialOf(u), { center: true });
   }
-  c.beginPath(); c.arc(ax, ay, ar + 2, 0, Math.PI * 2); c.strokeStyle = t.ac; c.lineWidth = 4; c.stroke();
+  c.beginPath(); c.arc(ax, ay, rad + SC, 0, Math.PI * 2); c.strokeStyle = t.ac; c.lineWidth = 2 * SC; c.stroke();
 
-  // danh xưng + tên
-  c.fillStyle = t.fg; c.globalAlpha = .75; c.font = F(600, 22); spacing('4px'); c.fillText(String(u.namePrefix || '').toUpperCase(), 232, 256); spacing('0px'); c.globalAlpha = 1;
-  c.font = F(700, 58 * s); c.fillText(fitText(c, String(u.displayName || ''), CW - 64 - 232), 232, 314);
-
-  // điểm
-  c.globalAlpha = .75; c.font = F(600, 20); spacing('4px'); c.fillText('ĐIỂM TÍCH LŨY', 64, 440); spacing('0px'); c.globalAlpha = 1;
-  const pts = money(u.points || 0), maxW = 766 - 64 - 30; let px = 82 * s;
-  c.font = F(700, px); while (px > 30 && c.measureText(pts).width > maxW) { px -= 2; c.font = F(700, px); }
-  c.fillText(pts, 64, 508);
+  // danh xưng, tên, điểm
+  text(card.querySelector('.who small'), String(u.namePrefix || ''));
+  text(card.querySelector('.who strong'), String(u.displayName || ''), { fit: true });
+  text(card.querySelector('.pts small'), 'Điểm tích lũy');
+  text(card.querySelector('.pts span'), money(u.points || 0));
 
   // QR
-  const qt = qrText(u);
-  if (qt && typeof qrcode === 'function') {
+  const qe = card.querySelector('.qr'), qt = qrText(u);
+  if (qe && qt && typeof qrcode === 'function') {
     try {
-      const bx = 766, by = 400, bs = 170;
-      rrPath(c, bx, by, bs, bs, 22); c.fillStyle = '#fff'; c.fill();
+      const r = rel(qe), pad = px(getComputedStyle(qe).paddingLeft);
+      rrPath(c, r.x, r.y, r.w, r.h, px(getComputedStyle(qe).borderTopLeftRadius)); c.fillStyle = '#fff'; c.fill();
       const q = qrcode(0, 'M'); q.addData(qt); q.make();
-      const n = q.getModuleCount(), m = Math.floor((bs - 28) / n), off = (bs - m * n) / 2;
-      c.fillStyle = '#000';
-      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) c.fillRect(bx + off + k * m, by + off + r * m, m, m);
+      const n = q.getModuleCount(), m = (r.w - 2 * pad) / n; c.fillStyle = '#000';
+      for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if (q.isDark(a, b)) {
+        const x0 = Math.floor(r.x + pad + b * m), y0 = Math.floor(r.y + pad + a * m);
+        c.fillRect(x0, y0, Math.ceil(r.x + pad + (b + 1) * m) - x0, Math.ceil(r.y + pad + (a + 1) * m) - y0);
+      }
     } catch (e) { /* bỏ qua QR */ }
   }
   return { canvas: cv, avatarFailed };
