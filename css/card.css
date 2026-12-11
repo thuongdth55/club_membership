@@ -4,7 +4,7 @@
    Màu của từng mẫu thẻ nằm trong js/constants.js (TPLS); thẻ giữ nguyên màu ở cả giao diện Sáng và Tối. */
 .stage{perspective:900px;margin:10px 0 4px;container-type:inline-size}
 .tilt{transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.9,.3,1);will-change:transform}
-.card{font-family:'Be Vietnam Pro',system-ui,sans-serif;--c1:#08080c;--c2:#1a1710;--c3:#33290f;--fg:#f6e7c1;--ac:#e2bb5a;--nf:'Be Vietnam Pro',sans-serif;--m:1;--s:1;
+.card{font-family:var(--bf);--hf:'Be Vietnam Pro',sans-serif;--bf:'Be Vietnam Pro',sans-serif;--c1:#08080c;--c2:#1a1710;--c3:#33290f;--fg:#f6e7c1;--ac:#e2bb5a;--nf:'Be Vietnam Pro',sans-serif;--m:1;--s:1;
   position:relative;isolation:isolate;width:100%;aspect-ratio:1000/630;overflow:hidden;border-radius:4.8cqw;color:var(--fg);
   background:linear-gradient(135deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%);
   box-shadow:var(--card-shadow),0 0 0 1px rgba(255,255,255,.14) inset,0 1px 0 rgba(255,255,255,.35) inset}
@@ -19,8 +19,8 @@
 .o2{width:60%;aspect-ratio:1;left:-18%;bottom:-70%;animation:drift 11s ease-in-out -4s infinite alternate}
 .glare{inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,30%) var(--my,0%),rgba(255,255,255,.3),transparent 55%)}
 .hot .glare{opacity:1}
-.club{left:6.4cqw;top:6cqw;width:74cqw;height:5cqw;line-height:5cqw;font-family:'Playfair Display',Georgia,serif;font-size:3.8cqw;font-weight:700;letter-spacing:.2cqw;text-transform:uppercase;color:var(--ac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand{left:6.4cqw;top:11.8cqw;height:3cqw;line-height:3cqw;font-size:1.9cqw;font-weight:600;letter-spacing:.55cqw;text-transform:uppercase;color:var(--fg);opacity:.72;white-space:nowrap}
+.club{left:6.4cqw;top:6cqw;width:74cqw;height:5cqw;line-height:5cqw;font-family:var(--hf);font-size:3.8cqw;font-weight:700;letter-spacing:.2cqw;text-transform:uppercase;color:var(--ac);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{left:6.4cqw;top:11.8cqw;height:3.2cqw;line-height:3.2cqw;font-size:2.2cqw;font-weight:600;letter-spacing:.4cqw;text-transform:uppercase;color:var(--fg);opacity:.88;white-space:nowrap}
 .chip{right:6.4cqw;top:5cqw;width:10cqw;height:7.6cqw;border-radius:1.6cqw;box-shadow:0 2px 8px rgba(0,0,0,.35);
   background:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.25) 32% 34%,transparent 34% 66%,rgba(0,0,0,.25) 66% 68%,transparent 68%),
   linear-gradient(0deg,transparent 46%,rgba(0,0,0,.25) 46% 54%,transparent 54%),linear-gradient(135deg,#f6e3a1,#c9a24a 50%,#f1d98f)}
@@ -29,11 +29,11 @@
 .av img{width:100%;height:100%;object-fit:cover}
 .av .ini{font-family:var(--nf);font-size:calc(var(--s)*6.2cqw);line-height:1}
 .who{left:27.4cqw;top:17cqw;width:66.2cqw;height:26cqw;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.who small{display:block;font-size:calc(var(--m)*2.4cqw);line-height:1.5;font-weight:600;letter-spacing:.45cqw;text-transform:uppercase;opacity:.75}
+.who small{display:block;font-size:calc(var(--m)*2.7cqw);line-height:1.5;font-weight:600;letter-spacing:.35cqw;text-transform:uppercase;opacity:.88}
 .who strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;
   font-family:var(--nf);font-size:calc(var(--s)*6.2cqw);line-height:1.2;padding-bottom:.25em;font-weight:700;overflow-wrap:anywhere} /* padding-bottom: không cắt mất chân chữ g, y, p khi xuống dòng */
 .pts{left:6.4cqw;bottom:6.4cqw;right:25cqw;min-width:0}
-.pts small{display:block;font-size:calc(var(--m)*2.1cqw);line-height:1.6;font-weight:600;letter-spacing:.45cqw;text-transform:uppercase;opacity:.75}
+.pts small{display:block;font-size:calc(var(--m)*2.4cqw);line-height:1.6;font-weight:600;letter-spacing:.35cqw;text-transform:uppercase;opacity:.88}
 .pts span{display:block;font-size:calc(var(--m)*6cqw*var(--k,1));font-weight:700;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
 .qr{right:6.4cqw;bottom:6.4cqw;width:16cqw;height:16cqw;padding:1.3cqw;background:#fff;border-radius:2cqw;box-shadow:0 8px 20px -8px rgba(0,0,0,.6)}
 .qr svg{display:block;width:100%;height:100%}.qr path{fill:#000}

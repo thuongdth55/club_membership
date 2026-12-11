@@ -18,3 +18,12 @@ export const tplOf = id => TPLS.find(x => x.id === id) || TPLS[0];
 // (đo từ chiều cao chữ x và độ rộng ký tự thật của từng font, lấy Be Vietnam Pro làm chuẩn 1).
 export const FONT_SCALE = { 'Be Vietnam Pro': 1, 'Roboto': 1.04, 'Montserrat': 0.97, 'Lora': 1.05, 'Playfair Display': 1.1, 'Dancing Script': 1.35 };
 export const fontScale = f => FONT_SCALE[f] || 1;
+
+// Ghép cặp font: font tên là KHÔNG CHÂN (sans) thì mọi chữ khác trên thẻ cũng không chân; là CÓ CHÂN (serif) thì mọi chữ khác có chân.
+// Chữ nhỏ (nhãn, số điểm, địa chỉ) dùng font nét đều, cấu trúc chắc: Be Vietnam Pro (sans) / Lora (serif). Tên CLB dùng font tiêu đề: Be Vietnam Pro / Playfair Display.
+export const FONT_KIND = { 'Be Vietnam Pro': 'sans', 'Roboto': 'sans', 'Montserrat': 'sans', 'Dancing Script': 'sans', 'Lora': 'serif', 'Playfair Display': 'serif' };
+const PAIRS = {
+  sans: { head: 'Be Vietnam Pro', body: 'Be Vietnam Pro', generic: 'system-ui,sans-serif' },
+  serif: { head: 'Playfair Display', body: 'Lora', generic: 'Georgia,serif' }
+};
+export const fontPair = f => PAIRS[FONT_KIND[f] === 'serif' ? 'serif' : 'sans'];

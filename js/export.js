@@ -1,6 +1,6 @@
 // Xuất thẻ thành ảnh PNG: đọc vị trí/kích thước từng phần tử trên thẻ đang hiển thị rồi vẽ lại bằng canvas
 import { $, money } from './utils.js';
-import { FONTS, tplOf } from './constants.js';
+import { FONTS, tplOf, fontPair } from './constants.js';
 import { qrText, initialOf, clubTitle } from './card.js';
 import { S, api } from './api.js';
 
@@ -47,7 +47,7 @@ async function renderCard(u) {
   if (!card) throw Error('Không tìm thấy thẻ để xuất ảnh');
   const t = tplOf(u.card_template_id), fam = FONTS.includes(u.card_font) ? u.card_font : FONTS[0];
   const SC = 2000 / card.offsetWidth, W = Math.round(card.offsetWidth * SC), H = Math.round(card.offsetHeight * SC);
-  const fams = [...new Set([fam, 'Playfair Display', 'Be Vietnam Pro'])]; // font tên + font tên CLB + font nhãn/số
+  const pair = fontPair(fam), fams = [...new Set([fam, pair.head, pair.body])]; // font tên + font tên CLB + font chữ nhỏ
   await Promise.all(fams.flatMap(f => [400, 600, 700].map(w => document.fonts.load(`${w} 40px "${f}"`).catch(() => {}))));
   let img = null, avatarFailed = false;
   if (u.avatar_url) { try { img = await loadAvatar(u.avatar_url); } catch (e) { avatarFailed = true; } }
@@ -128,13 +128,13 @@ async function renderCard(u) {
     const size = W * .029 * sc, lh = size * 1.45, blocks = [];
     c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; if (native) c.letterSpacing = '0px';
     info.forEach(([lab, val]) => {
-      c.font = `400 ${size}px "Be Vietnam Pro", sans-serif`; const lw = c.measureText(lab).width;
-      c.font = `700 ${size}px "Be Vietnam Pro", sans-serif`; blocks.push({ lab, lw, lines: wrapLines(c, val, pr.w - lw, 2) });
+      c.font = `400 ${size}px ${cs.fontFamily}`; const lw = c.measureText(lab).width;
+      c.font = `700 ${size}px ${cs.fontFamily}`; blocks.push({ lab, lw, lines: wrapLines(c, val, pr.w - lw, 2) });
     });
     let y = pr.y + pr.h - blocks.reduce((n, b) => n + b.lines.length, 0) * lh; // căn sát đáy, thẳng hàng với mã QR
     blocks.forEach(b => {
-      c.font = `400 ${size}px "Be Vietnam Pro", sans-serif`; c.fillStyle = t.fg; c.globalAlpha = .78; c.fillText(b.lab, pr.x, y + lh / 2);
-      c.font = `700 ${size}px "Be Vietnam Pro", sans-serif`; c.globalAlpha = 1;
+      c.font = `400 ${size}px ${cs.fontFamily}`; c.fillStyle = t.fg; c.globalAlpha = .78; c.fillText(b.lab, pr.x, y + lh / 2);
+      c.font = `700 ${size}px ${cs.fontFamily}`; c.globalAlpha = 1;
       b.lines.forEach((ln, i) => c.fillText(ln, pr.x + b.lw, y + lh * (i + .5)));
       y += b.lines.length * lh;
     });
