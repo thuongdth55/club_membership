@@ -1,8 +1,8 @@
 // Thành phần form dùng chung: ô nhập, ô mật khẩu, kiểm tra khi nhập, nút chạy tác vụ
 import { $, app } from './utils.js';
 
-export async function run(btn, fn) {
-  const msg = $('#msg'), t = btn.textContent; msg.className = 'msg'; msg.textContent = ''; btn.disabled = true; btn.textContent = 'Đang xử lý…';
+export async function run(btn, fn, msgSel = '#msg') { // msgSel: ô hiện lỗi (mặc định ở cuối trang)
+  const msg = $(msgSel), t = btn.textContent; msg.className = 'msg'; msg.textContent = ''; btn.disabled = true; btn.textContent = 'Đang xử lý…';
   try { await fn(); } catch (e) { msg.textContent = e.message; } finally { btn.disabled = false; btn.textContent = t; }
 }
 

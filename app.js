@@ -9,3 +9,7 @@ import('./js/main.js').catch(function (e) {
   var a = document.getElementById('app');
   if (a) a.textContent = 'Không tải được ứng dụng, vui lòng tải lại trang.';
 });
+// PWA: đăng ký service worker (chỉ chạy trên HTTPS hoặc localhost)
+if ('serviceWorker' in navigator) {
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* bỏ qua */ }); });
+}

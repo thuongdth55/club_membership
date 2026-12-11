@@ -67,9 +67,14 @@ details[open]>summary::before{transform:rotate(90deg)}
 .fold>.box{margin-top:16px;padding:16px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .fold>.box:first-of-type{margin-top:14px}
 
-/* Ghi chú nhỏ dưới thẻ: nhắc bấm Lưu sau khi đổi thiết kế */
-.save-hint{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--sel-bg);border:1px solid var(--focus-border);color:var(--ink);
+/* Ghi chú nhỏ dưới thẻ: nhắc lưu sau khi đổi thiết kế, có sẵn nút Lưu thay đổi */
+.save-hint{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--sel-bg);border:1px solid var(--focus-border);color:var(--ink);
   font-size:.84rem;line-height:1.45;text-align:center;animation:pop .35s both}
+.save-hint[hidden]{display:none}
+.save-hint.done{border-color:var(--ok);font-weight:600}
+.save-hint .msg{min-height:0;margin:0;font-size:.84rem}
+.save-hint .msg:empty{display:none}
+.save-hint .btn.sm{padding:10px 22px}
 .save-hint b{color:var(--gold-ink2)}
 
 /* ---------- Lịch sử điểm ---------- */

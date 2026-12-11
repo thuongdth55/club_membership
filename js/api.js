@@ -6,7 +6,7 @@ export async function api(action, data = {}) {
   let r;
   try { // text/plain => không bị preflight CORS
     r = await fetch(CONFIG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...data, action, token: S.token }) });
-  } catch (e) { throw Error('Không kết nối được máy chủ, vui lòng thử lại'); }
+  } catch (e) { const err = Error('Không kết nối được máy chủ, vui lòng thử lại'); err.network = true; throw err; } // network: để nơi gọi phân biệt mất mạng với lỗi thật
   const j = await r.json();
   if (!j.ok) throw Error(j.error);
   return j.data;

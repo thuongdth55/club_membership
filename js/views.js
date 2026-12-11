@@ -9,6 +9,7 @@ import { cropAvatar } from './cropper.js';
 import { histRow } from './history.js';
 
 export function logout() { clearSession(); authView(false); }
+const normName = s => String(s || '').trim().replace(/\s+/g, ' '); // gọn khoảng trắng thừa trong tên
 
 // ---------- Đăng nhập / Tạo tài khoản ----------
 export function authView(reg) {
@@ -43,12 +44,13 @@ export function authView(reg) {
 
 // ---------- Chỉnh sửa ----------
 export function editor() {
-  const u = S.user, draft = { namePrefix: u.namePrefix, card_template_id: u.card_template_id, card_font: u.card_font, card_font_size: u.card_font_size, avatar_url: u.avatar_url };
+  const u = S.user, draft = { namePrefix: u.namePrefix, displayName: u.displayName, card_template_id: u.card_template_id, card_font: u.card_font, card_font_size: u.card_font_size, avatar_url: u.avatar_url };
   let newAvatar = null;
-  const view = () => ({ ...u, ...draft });
+  const view = () => ({ ...u, ...draft, displayName: normName(draft.displayName) || u.displayName }); // ô tên để trống thì thẻ vẫn hiện tên cũ
   app.innerHTML = `<h1>Thẻ của bạn</h1>
   <div id="preview" class="stage"><div id="tilt" class="tilt">${cardHtml(view(), true)}</div></div>
-  <p class="save-hint" id="saveHint" role="status" hidden><b>Ưng ý với thiết kế này?</b> Nhớ ấn nút <b>Lưu thay đổi</b> ở dưới cùng để lưu lại nhé.</p>
+  <div class="save-hint" id="saveHint" role="status" hidden><span><b>Ưng ý với thiết kế này?</b> Bấm nút bên dưới để lưu lại nhé.</span>
+    <button type="button" class="btn sm" id="saveQuick">Lưu thay đổi</button><p class="msg" id="hintMsg" role="alert"></p></div>
   <div class="actions">
     <button type="button" class="btn" id="dl">⬇ Tải ảnh thẻ</button>
     <button type="button" class="btn ghost" id="hist">Lịch sử điểm</button>
@@ -57,6 +59,7 @@ export function editor() {
   <div class="box"><h2>Danh xưng</h2><div class="radios">
     <label><input type="radio" name="pf" value="Mr." ${u.namePrefix !== 'Ms.' ? 'checked' : ''}>Mr.</label>
     <label><input type="radio" name="pf" value="Ms." ${u.namePrefix === 'Ms.' ? 'checked' : ''}>Ms.</label></div></div>
+  <div class="box"><h2>Tên trên thẻ</h2>${field('dn', 'Tên hiển thị', 'Tên này sẽ in trên thẻ và trên ảnh thẻ tải về', `value="${esc(u.displayName)}" maxlength="40" autocomplete="name"`)}</div>
   <div class="box"><h2>Ảnh thẻ</h2><div class="row">
     <label class="btn ghost sm" style="margin:0">Chọn ảnh<input type="file" id="pick" accept="image/*" hidden></label>
     <label class="btn ghost sm" style="margin:0">Chụp selfie<input type="file" id="cam" accept="image/*" capture="user" hidden></label></div></div>
@@ -78,7 +81,12 @@ export function editor() {
   <button class="btn ghost" id="out">Đăng xuất</button>
   <dialog id="dlg"></dialog>`;
   const paint = () => { $('#tilt').innerHTML = cardHtml(view()); };
-  const redraw = () => { paint(); $('#saveHint').hidden = false; }; // mỗi lần đổi thiết kế -> nhắc bấm Lưu
+  const hint = $('#saveHint'), hintHtml = hint.innerHTML;
+  const redraw = () => { // mỗi lần đổi thiết kế/tên -> hiện lại ghi chú nhắc bấm Lưu
+    paint();
+    if (hint.classList.contains('done')) { hint.classList.remove('done'); hint.innerHTML = hintHtml; }
+    hint.hidden = false;
+  };
   if (S.club === undefined) loadClub().then(() => { if ($('#tilt')) paint(); }); // chưa có thông tin CLB thì tải rồi vẽ lại thẻ
   countUp($('#tilt .pts span'));
 
@@ -92,6 +100,8 @@ export function editor() {
   st.addEventListener('pointerleave', () => { tl.style.transition = ''; tl.style.transform = ''; tl.classList.remove('hot'); });
 
   app.querySelectorAll('input[name=pf]').forEach(r => r.onchange = () => { draft.namePrefix = r.value; redraw(); });
+  const chkDn = check('dn', v => normName(v) ? '' : 'Vui lòng nhập tên hiển thị trên thẻ');
+  $('#dn').addEventListener('input', e => { draft.displayName = e.target.value; redraw(); }); // thẻ đổi tên theo từng chữ gõ
   const pick = (sel, attr, key, conv) => app.querySelectorAll(sel).forEach(b => b.onclick = () => {
     draft[key] = conv(b.dataset[attr]); redraw();
     app.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -129,11 +139,16 @@ export function editor() {
   };
   $('#dlg').onclick = e => { if (e.target.hasAttribute('data-close') || e.target === $('#dlg')) $('#dlg').close(); };
   $('#out').onclick = logout;
-  $('#save').onclick = e => run(e.target, async () => {
-    if ([chkUn(), chkPh(), chkNp()].includes(false)) throw Error('Vui lòng sửa các mục báo lỗi');
+  const doSave = (btn, quick) => run(btn, async () => { // quick = bấm nút Lưu trong ghi chú dưới thẻ
+    if ([chkDn(), chkUn(), chkPh(), chkNp()].includes(false)) {
+      $('[aria-invalid=true]')?.closest('details')?.setAttribute('open', ''); // mở mục đang có lỗi để người dùng thấy
+      throw Error('Vui lòng sửa các mục báo lỗi');
+    }
     const un = clean($('#un').value), ph = clean($('#ph').value), np = $('#np').value;
     if (!un && !ph) throw Error('Cần giữ lại ít nhất SĐT hoặc tên đăng nhập');
     const p = { namePrefix: draft.namePrefix, card_template_id: draft.card_template_id, card_font: draft.card_font, card_font_size: draft.card_font_size };
+    const dn = normName($('#dn').value);
+    if (dn !== u.displayName) p.displayName = dn;
     if (un !== u.username) p.username = un;
     if (ph !== u.phone) p.phone = ph;
     if (np) p.newPassword = np;
@@ -145,5 +160,8 @@ export function editor() {
     const m = $('#msg');
     if (upErr) { m.className = 'msg'; m.textContent = 'Đã lưu các thay đổi khác, nhưng chưa lưu được ảnh thẻ (' + upErr + '). Bạn thử chọn ảnh và lưu lại nhé.'; }
     else { m.className = 'msg ok'; m.textContent = 'Đã lưu thay đổi'; }
-  });
+    if (quick) { const h = $('#saveHint'); h.hidden = false; h.classList.add('done'); h.textContent = (upErr ? '⚠ ' : '✓ ') + m.textContent; } // báo kết quả ngay tại ghi chú
+  }, quick ? '#hintMsg' : '#msg');
+  $('#save').onclick = e => doSave(e.currentTarget);
+  hint.onclick = e => { const b = e.target.closest('#saveQuick'); if (b) doSave(b, true); };
 }
