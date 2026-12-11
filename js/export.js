@@ -2,7 +2,7 @@
 import { $, money } from './utils.js';
 import { FONTS, tplOf } from './constants.js';
 import { qrText, initialOf, clubTitle } from './card.js';
-import { S } from './api.js';
+import { S, api } from './api.js';
 
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 function rrPath(c, x, y, w, h, r) {
@@ -37,14 +37,20 @@ function wrapLines(c, str, maxW, maxLines) { // ngắt dòng giống trình duy�
   return out.length ? out : [''];
 }
 // Vẽ ảnh dựa trên chính thẻ đang hiển thị: lấy vị trí/kích thước/font của từng phần tử trong DOM rồi nhân tỉ lệ => bố cục luôn giống màn hình
+// Ảnh đại diện đã lưu trên Cloud Storage: lấy qua máy chủ (không cần cấu hình CORS cho bucket), dự phòng tải trực tiếp
+async function loadAvatar(url) {
+  if (url.startsWith('data:')) return loadImg(url);
+  try { return await loadImg((await api('getAvatar')).image); } catch (e) { return loadImg(url); }
+}
 async function renderCard(u) {
   const card = $('#tilt .card');
   if (!card) throw Error('Không tìm thấy thẻ để xuất ảnh');
   const t = tplOf(u.card_template_id), fam = FONTS.includes(u.card_font) ? u.card_font : FONTS[0];
   const SC = 2000 / card.offsetWidth, W = Math.round(card.offsetWidth * SC), H = Math.round(card.offsetHeight * SC);
-  await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 40px "${fam}"`).catch(() => {})));
+  const fams = [...new Set([fam, 'Playfair Display', 'Be Vietnam Pro'])]; // font tên + font tên CLB + font nhãn/số
+  await Promise.all(fams.flatMap(f => [400, 600, 700].map(w => document.fonts.load(`${w} 40px "${f}"`).catch(() => {}))));
   let img = null, avatarFailed = false;
-  if (u.avatar_url) { try { img = await loadImg(u.avatar_url); } catch (e) { avatarFailed = true; } }
+  if (u.avatar_url) { try { img = await loadAvatar(u.avatar_url); } catch (e) { avatarFailed = true; } }
 
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), native = 'letterSpacing' in c;
@@ -53,7 +59,7 @@ async function renderCard(u) {
   const text = (el, str, o = {}) => {
     const s = getComputedStyle(el), r = rel(el), size = px(s.fontSize), ls = px(s.letterSpacing);
     if (s.textTransform === 'uppercase') str = str.toUpperCase();
-    c.save(); c.globalAlpha = +s.opacity; c.fillStyle = s.color; c.font = `${s.fontWeight} ${size}px "${fam}", sans-serif`;
+    c.save(); c.globalAlpha = +s.opacity; c.fillStyle = s.color; c.font = `${s.fontWeight} ${size}px ${s.fontFamily}`; // đúng font của từng vùng chữ
     c.textBaseline = 'middle'; c.textAlign = o.center ? 'center' : 'left';
     if (native) c.letterSpacing = ls + 'px';
     const x = o.center ? r.x + r.w / 2 : r.x;
@@ -118,17 +124,17 @@ async function renderCard(u) {
   if (club.address) info.push(['Địa chỉ: ', club.address]);
   if (club.phone) info.push(['SĐT: ', club.phone]);
   if (info.length) {
-    const pr = rel(card.querySelector('.pts')), cs = getComputedStyle(card), sc = parseFloat(cs.getPropertyValue('--s')) || 1;
+    const pr = rel(card.querySelector('.pts')), cs = getComputedStyle(card), sc = parseFloat(cs.getPropertyValue('--m')) || 1;
     const size = W * .029 * sc, lh = size * 1.45, blocks = [];
     c.save(); c.textBaseline = 'middle'; c.textAlign = 'left'; if (native) c.letterSpacing = '0px';
     info.forEach(([lab, val]) => {
-      c.font = `400 ${size}px "${fam}", sans-serif`; const lw = c.measureText(lab).width;
-      c.font = `700 ${size}px "${fam}", sans-serif`; blocks.push({ lab, lw, lines: wrapLines(c, val, pr.w - lw, 2) });
+      c.font = `400 ${size}px "Be Vietnam Pro", sans-serif`; const lw = c.measureText(lab).width;
+      c.font = `700 ${size}px "Be Vietnam Pro", sans-serif`; blocks.push({ lab, lw, lines: wrapLines(c, val, pr.w - lw, 2) });
     });
     let y = pr.y + pr.h - blocks.reduce((n, b) => n + b.lines.length, 0) * lh; // căn sát đáy, thẳng hàng với mã QR
     blocks.forEach(b => {
-      c.font = `400 ${size}px "${fam}", sans-serif`; c.fillStyle = t.fg; c.globalAlpha = .78; c.fillText(b.lab, pr.x, y + lh / 2);
-      c.font = `700 ${size}px "${fam}", sans-serif`; c.globalAlpha = 1;
+      c.font = `400 ${size}px "Be Vietnam Pro", sans-serif`; c.fillStyle = t.fg; c.globalAlpha = .78; c.fillText(b.lab, pr.x, y + lh / 2);
+      c.font = `700 ${size}px "Be Vietnam Pro", sans-serif`; c.globalAlpha = 1;
       b.lines.forEach((ln, i) => c.fillText(ln, pr.x + b.lw, y + lh * (i + .5)));
       y += b.lines.length * lh;
     });

@@ -13,6 +13,8 @@ export const TPLS = [
 ].map(t => ({ ...t, bg: `linear-gradient(135deg,${t.c[0]} 0%,${t.c[1]} 55%,${t.c[2]} 100%)` }));
 export const tplOf = id => TPLS.find(x => x.id === id) || TPLS[0];
 
-// Mỗi font có độ lớn thị giác khác nhau (Montserrat to, Dancing Script nhỏ) => nhân hệ số để chữ trên thẻ trông đều nhau
-export const FONT_SCALE = { 'Be Vietnam Pro': 1, 'Roboto': 1.05, 'Montserrat': 0.9, 'Lora': 1.03, 'Playfair Display': 0.96, 'Dancing Script': 1.3 };
+// Chỉ TÊN thành viên dùng font người dùng chọn; các phần còn lại dùng font cố định để phân cấp thông tin
+// (tên CLB: Playfair Display, nhãn + số: Be Vietnam Pro). Mỗi font có độ lớn thị giác khác nhau nên tên được nhân hệ số này
+// (đo từ chiều cao chữ x và độ rộng ký tự thật của từng font, lấy Be Vietnam Pro làm chuẩn 1).
+export const FONT_SCALE = { 'Be Vietnam Pro': 1, 'Roboto': 1.04, 'Montserrat': 0.97, 'Lora': 1.05, 'Playfair Display': 1.1, 'Dancing Script': 1.35 };
 export const fontScale = f => FONT_SCALE[f] || 1;
